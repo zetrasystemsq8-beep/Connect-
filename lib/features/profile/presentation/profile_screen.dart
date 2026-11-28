@@ -1,0 +1,244 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_buttons.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/error_state.dart';
+import '../../../core/widgets/phase_badge.dart';
+import '../../../core/widgets/section_header.dart';
+import '../../auth/data/auth_repository.dart';
+import '../data/profile_repository.dart';
+import '../data/student_profile.dart';
+
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile')),
+      body: profile.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, __) => ErrorState(
+          message: 'Could not load your profile.',
+          onRetry: () => ref.invalidate(profileProvider),
+        ),
+        data: (p) => p == null
+            ? ErrorState(
+                message: 'Your profile was not found.',
+                onRetry: () => ref.invalidate(profileProvider),
+              )
+            : _ProfileBody(profile: p),
+      ),
+    );
+  }
+}
+
+class _ProfileBody extends ConsumerWidget {
+  const _ProfileBody({required this.profile});
+
+  final StudentProfile profile;
+
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You will need to log in again to use CONNECT.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Log out',
+                style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(authRepositoryProvider).signOut();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final affiliation = [
+      if (profile.departmentName != null) profile.departmentName!,
+      if (profile.facultyName != null) profile.facultyName!,
+    ].join(' · ');
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      children: [
+        AppCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              CircleAvatar(
+                radius: 38,
+                backgroundColor: AppColors.primary,
+                child: Text(
+                  profile.initials,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                profile.fullName,
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () async {
+                  await Clipboard.setData(
+                      ClipboardData(text: profile.connectId));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('CONNECT ID copied')),
+                    );
+                  }
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceGreen,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        profile.connectId,
+                        style: const TextStyle(
+                          color: AppColors.primaryDark,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.copy_rounded,
+                          size: 14, color: AppColors.primaryDark),
+                    ],
+                  ),
+                ),
+              ),
+              if (affiliation.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  affiliation,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Text(
+                '${profile.levelLabel} · ${profile.academicSession}',
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        const SectionHeader(title: 'Personal information'),
+        const SizedBox(height: 10),
+        AppCard(
+          child: Column(
+            children: [
+              _InfoRow(label: 'Matric number', value: profile.matricNo),
+              const Divider(height: 22),
+              _InfoRow(label: 'Email', value: profile.email),
+              const Divider(height: 22),
+              _InfoRow(label: 'Phone', value: profile.phone ?? 'Not added'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        SecondaryButton(
+          label: 'Edit profile',
+          onPressed: () => context.push('/profile/edit'),
+        ),
+        const SizedBox(height: 24),
+        const SectionHeader(title: 'Your activity'),
+        const SizedBox(height: 10),
+        const SoonTile(
+            icon: Icons.bookmark_border_rounded,
+            title: 'Saved resources',
+            phase: 'Phase 2'),
+        const SizedBox(height: 10),
+        const SoonTile(
+            icon: Icons.storefront_outlined,
+            title: 'My marketplace listings',
+            phase: 'Phase 5'),
+        const SizedBox(height: 10),
+        const SoonTile(
+            icon: Icons.forum_outlined,
+            title: 'Community activity',
+            phase: 'Phase 3'),
+        const SizedBox(height: 24),
+        const SectionHeader(title: 'Settings'),
+        const SizedBox(height: 10),
+        const SoonTile(
+            icon: Icons.lock_outline_rounded,
+            title: 'Privacy controls',
+            phase: 'Coming soon'),
+        const SizedBox(height: 10),
+        const SoonTile(
+            icon: Icons.notifications_none_rounded,
+            title: 'Notification preferences',
+            phase: 'Phase 4'),
+        const SizedBox(height: 24),
+        SecondaryButton(
+          label: 'Log out',
+          color: AppColors.error,
+          onPressed: () => _confirmLogout(context, ref),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 110,
+          child: Text(
+            label,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+}
