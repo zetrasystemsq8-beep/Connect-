@@ -12,7 +12,7 @@ class LookupRepository {
 
   Future<List<LookupItem>> faculties() async {
     final rows = await _client
-        .from('faculties')
+        .from('connect_faculties')
         .select('id,name')
         .eq('is_active', true)
         .order('name');
@@ -25,7 +25,7 @@ class LookupRepository {
 
   Future<List<LookupItem>> departments(String facultyId) async {
     final rows = await _client
-        .from('departments')
+        .from('connect_departments')
         .select('id,name')
         .eq('faculty_id', facultyId)
         .eq('is_active', true)
@@ -39,7 +39,7 @@ class LookupRepository {
 
   Future<List<LookupItem>> sessions() async {
     final rows = await _client
-        .from('academic_sessions')
+        .from('connect_academic_sessions')
         .select('id,name,is_current')
         .order('name', ascending: false);
     return rows

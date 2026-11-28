@@ -36,6 +36,7 @@ class RegistrationData {
 
   /// Read by the database trigger `handle_new_user` to create the profile.
   Map<String, dynamic> toMetadata() => {
+        'app': 'connect',
         'full_name': fullName,
         'matric_no': matricNo,
         'phone': phone,

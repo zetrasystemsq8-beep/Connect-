@@ -14,8 +14,8 @@ class ProfileRepository {
     final user = _client.auth.currentUser;
     if (user == null) return null;
     final row = await _client
-        .from('profiles')
-        .select('*, faculties(name), departments(name)')
+        .from('connect_profiles')
+        .select('*, connect_faculties(name), connect_departments(name)')
         .eq('id', user.id)
         .maybeSingle();
     if (row == null) return null;
@@ -30,7 +30,7 @@ class ProfileRepository {
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) throw AuthException('Not signed in');
-    await _client.from('profiles').update({
+    await _client.from('connect_profiles').update({
       'full_name': fullName.trim(),
       'phone': phone.trim().isEmpty ? null : phone.trim(),
       'current_level': level,

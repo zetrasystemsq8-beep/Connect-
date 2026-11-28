@@ -45,8 +45,8 @@ class StudentProfile {
 
   factory StudentProfile.fromMap(Map<String, dynamic> map,
       {required String email}) {
-    final faculty = map['faculties'] as Map<String, dynamic>?;
-    final department = map['departments'] as Map<String, dynamic>?;
+    final faculty = map['connect_faculties'] as Map<String, dynamic>?;
+    final department = map['connect_departments'] as Map<String, dynamic>?;
     return StudentProfile(
       id: map['id'] as String,
       connectId: map['connect_id'] as String,
