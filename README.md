@@ -10,7 +10,7 @@ Academics, Community, Explore, Messages and Notifications are honest
 "coming in Phase N" screens. Nothing is faked.
 
 ## 1. Supabase setup (once)
-1. Create a project at supabase.com.
+1. Ceate a project at supabase.com.
 2. SQL Editor → paste and run `supabase/migrations/20260101000000_phase1_foundation.sql`.
 3. Add your official faculties, departments and session using `supabase/seed_template.sql`.
    Until you do, registration lets students type their faculty/department.
