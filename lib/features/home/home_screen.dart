@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/format.dart';
 import '../../core/widgets/connect_logo.dart';
 import '../../core/widgets/phase_badge.dart';
 import '../../core/widgets/section_header.dart';
+import '../academics/data/academics_models.dart';
+import '../academics/data/academics_repository.dart';
 import '../profile/data/profile_repository.dart';
 import '../profile/data/student_profile.dart';
 
@@ -48,17 +51,8 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     const _CgpaCard(),
                     const SizedBox(height: 24),
-                    SectionHeader(
-                      icon: Icons.calendar_month_rounded,
-                      title: "Today's Schedule",
-                      trailing: const PhaseBadge('Phase 2'),
-                    ),
-                    const SizedBox(height: 10),
-                    const _EmptyStrip(
-                      icon: Icons.schedule_rounded,
-                      text: 'No lectures to show today',
-                    ),
-                    const SizedBox(height: 24),
+                    const _ScheduleSection(),
+                    const _DeadlineSection(),
                     SectionHeader(
                       icon: Icons.event_available_rounded,
                       title: 'Upcoming Events',
@@ -424,11 +418,14 @@ class _ShortcutTile extends StatelessWidget {
 
 // ---------------------------------------------------------------- cards
 
-class _CgpaCard extends StatelessWidget {
+class _CgpaCard extends ConsumerWidget {
   const _CgpaCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final courses = ref.watch(myCoursesProvider).valueOrNull ?? const <Course>[];
+    final g = computeGpa(courses);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -441,19 +438,29 @@ class _CgpaCard extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
+            alignment: Alignment.center,
             decoration: const BoxDecoration(
               color: Color(0xFFD3EBDD),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.bar_chart_rounded,
-                size: 34, color: AppColors.primary),
+            child: g == null
+                ? const Icon(Icons.bar_chart_rounded,
+                    size: 34, color: AppColors.primary)
+                : Text(
+                    g.gpa.toStringAsFixed(2),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
           ),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'CGPA',
                   style: TextStyle(
                     fontSize: 20,
@@ -461,22 +468,212 @@ class _CgpaCard extends StatelessWidget {
                     color: AppColors.textPrimary,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'Set up your CGPA to track your academic progress.',
-                  style: TextStyle(
+                  g == null
+                      ? 'Set up your CGPA to track your academic progress.'
+                      : '${degreeClass(g.gpa)} · ${g.units} graded units',
+                  style: const TextStyle(
                     fontSize: 13.5,
                     height: 1.35,
                     color: AppColors.textSecondary,
                   ),
                 ),
-                SizedBox(height: 8),
-                PhaseBadge('Coming in Phase 2', background: Colors.white),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 36,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primaryDark,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    ),
+                    onPressed: () => context.push(
+                      g == null ? '/academics/courses' : '/academics/cgpa',
+                    ),
+                    child: Text(
+                      g == null ? 'Set Up Now' : 'View details',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ScheduleSection extends ConsumerWidget {
+  const _ScheduleSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all =
+        ref.watch(timetableProvider).valueOrNull ?? const <TimetableEntry>[];
+    final today = all.where((e) => e.day == DateTime.now().weekday).toList()
+      ..sort((a, b) => timeToMinutes(a.start).compareTo(timeToMinutes(b.start)));
+    final nowMin = timeToMinutes(TimeOfDay.now());
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          icon: Icons.calendar_month_rounded,
+          title: "Today's Schedule",
+          trailing: TextButton(
+            onPressed: () => context.push('/academics/timetable'),
+            child: const Text(
+              'View all',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (today.isEmpty)
+          const _EmptyStrip(
+            icon: Icons.schedule_rounded,
+            text: 'No lectures to show today',
+          )
+        else
+          for (final e in today.take(4))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _ClassRow(
+                entry: e,
+                inProgress: nowMin >= timeToMinutes(e.start) &&
+                    nowMin < timeToMinutes(e.end),
+              ),
+            ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+class _ClassRow extends StatelessWidget {
+  const _ClassRow({required this.entry, required this.inProgress});
+
+  final TimetableEntry entry;
+  final bool inProgress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 78,
+            child: Text(
+              formatTime(entry.start),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.primaryDark,
+              ),
+            ),
+          ),
+          Container(width: 1, height: 34, color: AppColors.border),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.title == null
+                      ? entry.courseCode
+                      : '${entry.courseCode} · ${entry.title}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                if (entry.venue != null)
+                  Text(
+                    entry.venue!,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (inProgress) const PhaseBadge('In progress'),
+        ],
+      ),
+    );
+  }
+}
+
+class _DeadlineSection extends ConsumerWidget {
+  const _DeadlineSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all =
+        ref.watch(assignmentsProvider).valueOrNull ?? const <Assignment>[];
+    final pending = all.where((a) => !a.isDone).toList();
+    if (pending.isEmpty) return const SizedBox.shrink();
+    final next = pending.first;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          icon: Icons.assignment_rounded,
+          title: 'Next deadline',
+          trailing: TextButton(
+            onPressed: () => context.push('/academics/assignments'),
+            child: const Text(
+              'View all',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(next.title,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(
+                next.isOverdue
+                    ? 'Overdue · ${formatDateTime(next.dueAt)}'
+                    : 'Due ${formatDateTime(next.dueAt)}',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: next.isOverdue ? FontWeight.w700 : FontWeight.w400,
+                  color: next.isOverdue
+                      ? AppColors.error
+                      : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
     );
   }
 }
@@ -522,10 +719,9 @@ class _ComingSoonCard extends StatelessWidget {
   const _ComingSoonCard();
 
   static const _upcoming = [
-    'Announcements',
-    'Academic resources',
-    'Course communities',
+    'Official announcements',
     'Marketplace',
+    'Events',
     'Elections',
   ];
 

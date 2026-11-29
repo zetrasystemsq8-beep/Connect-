@@ -1,36 +1,38 @@
 # CONNECT — Your university life, connected.
 Student platform for OAUSTECH. Owned and developed by **Zetra Systems**.
-Flutter + Supabase, Android-first. This is **Phase 1: Foundation**.
+Flutter + Supabase, Android-first.
 
-## What works in Phase 1
-Welcome, 3-step registration, login, logout, student profile (view/edit),
-home dashboard, five-tab navigation (Home, Academics, Community, Explore,
-Profile), messages and notifications entry points in the header.
-Academics, Community, Explore, Messages and Notifications are honest
-"coming in Phase N" screens. Nothing is faked.
+## Status
+- Phase 1 Foundation: done (welcome, registration, login, profile, home, 5-tab navigation)
+- Phase 2 Academics: courses, CGPA, timetable, assignments, past questions, study materials
+- Phase 3 Community: course/department/level/general communities, posts, comments, likes,
+  anonymous posts, pinning, reporting, moderation queue
+- Phases 4 to 6: messaging, campus ecosystem, governance (not started)
 
-## 1. Supabase setup (once)
-1. Ceate a project at supabase.com.
-2. SQL Editor → paste and run `supabase/migrations/20260101000000_phase1_foundation.sql`.
-3. Add your official faculties, departments and session using `supabase/seed_template.sql`.
-   Until you do, registration lets students type their faculty/department.
-4. Authentication → Providers → Email: keep enabled. "Confirm email" is your choice:
-   ON = students confirm by email before login; OFF = instant access. The app handles both.
-5. Project Settings → API: copy the **Project URL** and the **anon public** key.
-   Never use the service_role key in the app.
+## Supabase setup
+Run these in the SQL Editor, in order (all objects start with `connect_`):
+1. `supabase/migrations/20260101000000_phase1_foundation.sql`
+2. `supabase/migrations/20260102000000_phase2_academics.sql`
+3. `supabase/migrations/20260103000000_phase3_community.sql`
 
-## 2. GitHub secrets
-Repo → Settings → Secrets and variables → Actions → New repository secret:
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
+Then add faculties, departments and the current session (`supabase/seed_template.sql`).
 
-## 3. Build the APK
-Push to `main` (or Actions → "Build CONNECT APK" → Run workflow).
-When it finishes, open the run → Artifacts → `connect-apk`.
-Install `app-arm64-v8a-release.apk` on most phones (use armeabi-v7a for older 32-bit phones).
-The workflow generates the Android project files automatically, so you do not need Flutter locally.
+Make yourself a moderator/admin (needed to approve uploads and handle reports):
+```sql
+insert into public.connect_user_roles (user_id, role)
+select id, 'super_admin' from auth.users where email = '<YOUR EMAIL>';
+```
+Use 'moderator' for people who should only review content.
 
-## Notes
-- If an APK shows "Supabase is not configured", the secrets were missing at build time.
-- Replace the default Android launcher icon and add a real campus photo later.
-- Phases 2 to 6 are listed in the product brief.
+## GitHub secrets
+`SUPABASE_URL` and `SUPABASE_ANON_KEY` (Settings, Secrets and variables, Actions).
+
+## Build
+Push to `main`, or Actions, "Build CONNECT APK", Run workflow. Download `connect-apk`.
+Install `app-arm64-v8a-release.apk` on most phones.
+
+## Known limits
+- Grade scale is the Nigerian 5-point scale (see `Grading` in academics_models.dart).
+- No reminders or push notifications yet (planned with Phase 4).
+- Course representatives can post announcements anywhere and pin only in course communities;
+  per-course representative assignment comes later.

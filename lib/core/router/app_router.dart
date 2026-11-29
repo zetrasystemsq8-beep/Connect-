@@ -4,10 +4,23 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/academics/data/academics_models.dart';
+import '../../features/academics/presentation/academics_screen.dart';
+import '../../features/academics/presentation/assignments_screen.dart';
+import '../../features/academics/presentation/cgpa_screen.dart';
+import '../../features/academics/presentation/courses_screen.dart';
+import '../../features/academics/presentation/library_screen.dart';
+import '../../features/academics/presentation/timetable_screen.dart';
+import '../../features/academics/presentation/upload_screen.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/community/presentation/community_screen.dart';
+import '../../features/community/presentation/composer_screen.dart';
+import '../../features/community/presentation/feed_screen.dart';
+import '../../features/community/presentation/moderation_screen.dart';
+import '../../features/community/presentation/post_detail_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/placeholders/placeholder_screens.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
@@ -52,6 +65,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(shell: shell),
         branches: [
+          // ---- Home ----
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/home',
@@ -68,24 +82,97 @@ final routerProvider = Provider<GoRouter>((ref) {
               ],
             ),
           ]),
+          // ---- Academics ----
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/academics',
               builder: (_, __) => const AcademicsScreen(),
+              routes: [
+                GoRoute(
+                  path: 'courses',
+                  builder: (_, __) => const CoursesScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      builder: (_, s) =>
+                          CourseFormScreen(course: s.extra as Course?),
+                    ),
+                  ],
+                ),
+                GoRoute(path: 'cgpa', builder: (_, __) => const CgpaScreen()),
+                GoRoute(
+                  path: 'timetable',
+                  builder: (_, __) => const TimetableScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      builder: (_, s) {
+                        final x = s.extra;
+                        return TimetableFormScreen(
+                          entry: x is TimetableEntry ? x : null,
+                          initialDay: x is int ? x : null,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'assignments',
+                  builder: (_, __) => const AssignmentsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      builder: (_, s) =>
+                          AssignmentFormScreen(assignment: s.extra as Assignment?),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'library/:section',
+                  builder: (_, s) =>
+                      LibraryScreen(section: s.pathParameters['section']!),
+                ),
+                GoRoute(
+                  path: 'upload',
+                  builder: (_, s) => UploadScreen(initialKind: s.extra as String?),
+                ),
+              ],
             ),
           ]),
+          // ---- Community ----
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/community',
               builder: (_, __) => const CommunityScreen(),
+              routes: [
+                GoRoute(
+                  path: 'c/:id',
+                  builder: (_, s) =>
+                      FeedScreen(communityId: s.pathParameters['id']!),
+                  routes: [
+                    GoRoute(
+                      path: 'new',
+                      builder: (_, s) =>
+                          ComposerScreen(communityId: s.pathParameters['id']!),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'post/:id',
+                  builder: (_, s) =>
+                      PostDetailScreen(postId: s.pathParameters['id']!),
+                ),
+              ],
             ),
           ]),
+          // ---- Explore ----
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/explore',
               builder: (_, __) => const ExploreScreen(),
             ),
           ]),
+          // ---- Profile ----
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/profile',
@@ -94,6 +181,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: 'edit',
                   builder: (_, __) => const EditProfileScreen(),
+                ),
+                GoRoute(
+                  path: 'moderation',
+                  builder: (_, __) => const ModerationScreen(),
                 ),
               ],
             ),

@@ -2,66 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'phase_preview_screen.dart';
 
-class AcademicsScreen extends StatelessWidget {
-  const AcademicsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const PhasePreviewScreen(
-      title: 'Academics',
-      icon: Icons.school_rounded,
-      headline: 'Your academic hub is on the way',
-      description:
-          'Courses, past questions, study materials and planning tools will '
-          'live here, organised by department, level and semester.',
-      phase: 'Phase 2',
-      items: [
-        PhaseItem(Icons.menu_book_outlined, 'My Courses',
-            'Courses by semester with credit units'),
-        PhaseItem(Icons.quiz_outlined, 'Past Questions',
-            'Filter by level, semester, course and year'),
-        PhaseItem(Icons.folder_copy_outlined, 'Study Materials',
-            'Notes and documents you can save'),
-        PhaseItem(Icons.calendar_month_outlined, 'Timetable',
-            'Weekly lectures, venues and reminders'),
-        PhaseItem(Icons.calculate_outlined, 'CGPA Calculator',
-            'Track GPA and cumulative GPA'),
-        PhaseItem(Icons.assignment_outlined, 'Assignments',
-            'Deadlines and completion status'),
-        PhaseItem(Icons.event_note_outlined, 'Examinations',
-            'Exam timetable and important dates'),
-      ],
-    );
-  }
-}
-
-class CommunityScreen extends StatelessWidget {
-  const CommunityScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const PhasePreviewScreen(
-      title: 'Community',
-      icon: Icons.groups_rounded,
-      headline: 'Structured communities, not endless chats',
-      description:
-          'Course and department communities with discussions, Q&A, pinned '
-          'resources and moderation.',
-      phase: 'Phase 3',
-      items: [
-        PhaseItem(Icons.forum_outlined, 'Course communities',
-            'Discussions, questions and announcements per course'),
-        PhaseItem(Icons.push_pin_outlined, 'Pinned resources',
-            'Important material stays easy to find'),
-        PhaseItem(Icons.public_outlined, 'General community',
-            'Campus-wide posts, polls and trending topics'),
-        PhaseItem(Icons.shield_outlined, 'Reporting and moderation',
-            'Tools to keep spaces safe'),
-      ],
-    );
-  }
-}
-
 class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
 

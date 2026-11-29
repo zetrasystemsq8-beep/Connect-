@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/error_state.dart';
+import '../../../core/widgets/nav_tile.dart';
+import '../../community/data/community_repository.dart';
 import '../../../core/widgets/phase_badge.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../auth/data/auth_repository.dart';
@@ -176,10 +178,12 @@ class _ProfileBody extends ConsumerWidget {
         const SizedBox(height: 24),
         const SectionHeader(title: 'Your activity'),
         const SizedBox(height: 10),
-        const SoonTile(
-            icon: Icons.bookmark_border_rounded,
-            title: 'Saved resources',
-            phase: 'Phase 2'),
+        NavTile(
+          icon: Icons.bookmark_border_rounded,
+          title: 'Saved resources',
+          subtitle: 'Past questions and materials you kept',
+          onTap: () => context.push('/academics/library/saved'),
+        ),
         const SizedBox(height: 10),
         const SoonTile(
             icon: Icons.storefront_outlined,
@@ -189,7 +193,16 @@ class _ProfileBody extends ConsumerWidget {
         const SoonTile(
             icon: Icons.forum_outlined,
             title: 'Community activity',
-            phase: 'Phase 3'),
+            phase: 'Coming soon'),
+        if (ref.watch(isModeratorProvider)) ...[
+          const SizedBox(height: 10),
+          NavTile(
+            icon: Icons.shield_outlined,
+            title: 'Moderation',
+            subtitle: 'Reports and upload reviews',
+            onTap: () => context.push('/profile/moderation'),
+          ),
+        ],
         const SizedBox(height: 24),
         const SectionHeader(title: 'Settings'),
         const SizedBox(height: 10),
