@@ -15,89 +15,57 @@ class WelcomeScreen extends StatelessWidget {
       body: Column(
         children: [
           Expanded(
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-                child: Column(
-                  children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: ConnectLogo(light: true, size: 40),
-                    ),
-                    const Expanded(child: Center(child: _CampusVisual())),
-                  ],
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/images/campus.jpg',
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(-0.5, 0),
+                  cacheWidth: 900,
                 ),
-              ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xE600623B),
+                        Color(0x2600623B),
+                        Color(0xF200623B),
+                      ],
+                      stops: [0, 0.45, 1],
+                    ),
+                  ),
+                ),
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const ConnectLogo(light: true, size: 44),
+                        const Spacer(),
+                        const Text(
+                          'Olusegun Agagu University\nof Science and Technology',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            height: 1.35,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const _WelcomePanel(),
         ],
       ),
-    );
-  }
-}
-
-/// Lightweight placeholder visual. To use a real campus photo later, add it
-/// under assets/, declare it in pubspec.yaml and swap it in here.
-class _CampusVisual extends StatelessWidget {
-  const _CampusVisual();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: 210,
-          height: 210,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 210,
-                height: 210,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0x14FFFFFF),
-                ),
-              ),
-              Container(
-                width: 150,
-                height: 150,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0x24FFFFFF),
-                ),
-              ),
-              Container(
-                width: 96,
-                height: 96,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                ),
-                child: const Icon(
-                  Icons.account_balance_rounded,
-                  size: 48,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Olusegun Agagu University\nof Science and Technology',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            height: 1.35,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
     );
   }
 }

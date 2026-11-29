@@ -3,77 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/app_card.dart';
 import '../../core/widgets/connect_logo.dart';
-import '../../core/widgets/empty_card.dart';
 import '../../core/widgets/phase_badge.dart';
 import '../../core/widgets/section_header.dart';
 import '../profile/data/profile_repository.dart';
 import '../profile/data/student_profile.dart';
-
-class _SectionSpec {
-  const _SectionSpec(
-      this.icon, this.title, this.emptyTitle, this.message, this.phase);
-
-  final IconData icon;
-  final String title;
-  final String emptyTitle;
-  final String message;
-  final String phase;
-}
-
-// Every section shows an honest empty state until its feature exists.
-const _sections = [
-  _SectionSpec(
-    Icons.campaign_outlined,
-    'Important announcements',
-    'No announcements yet',
-    'Official university and department notices will appear here.',
-    'Phase 3',
-  ),
-  _SectionSpec(
-    Icons.today_outlined,
-    "Today's schedule",
-    'No lectures to show',
-    'Your timetable will appear here once Academics is released.',
-    'Phase 2',
-  ),
-  _SectionSpec(
-    Icons.insights_outlined,
-    'Academic overview',
-    'CGPA not set up',
-    'Track your GPA and academic progress. Nothing is shown until you add your results.',
-    'Phase 2',
-  ),
-  _SectionSpec(
-    Icons.folder_copy_outlined,
-    'Academic resources',
-    'No resources yet',
-    'Recommended notes and past questions will show up here.',
-    'Phase 2',
-  ),
-  _SectionSpec(
-    Icons.forum_outlined,
-    'Course community activity',
-    'No activity yet',
-    'Discussions and course updates from your communities will appear here.',
-    'Phase 3',
-  ),
-  _SectionSpec(
-    Icons.event_outlined,
-    'Upcoming campus events',
-    'No events listed',
-    'Only verified events will be shown here.',
-    'Phase 5',
-  ),
-  _SectionSpec(
-    Icons.storefront_outlined,
-    'Marketplace highlights',
-    'No listings yet',
-    'Student listings will appear here.',
-    'Phase 5',
-  ),
-];
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -96,44 +30,49 @@ class HomeScreen extends ConsumerWidget {
           padding: EdgeInsets.zero,
           children: [
             _HomeHeader(profile: profile),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (profile.hasError) ...[
-                    AppCard(
-                      child: Row(
-                        children: [
-                          const Icon(Icons.cloud_off_rounded,
-                              color: AppColors.textSecondary),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Text(
-                              'Could not load your profile. Check your connection.',
-                              style: TextStyle(fontSize: 13.5),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => ref.invalidate(profileProvider),
-                            child: const Text('Retry'),
-                          ),
-                        ],
+            // Pull the content up so the shortcut card overlaps the header.
+            Transform.translate(
+              offset: const Offset(0, -34),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _ShortcutCard(),
+                    if (profile.hasError) ...[
+                      const SizedBox(height: 14),
+                      _RetryBanner(
+                        onRetry: () => ref.invalidate(profileProvider),
                       ),
+                    ],
+                    const SizedBox(height: 16),
+                    const _CgpaCard(),
+                    const SizedBox(height: 24),
+                    SectionHeader(
+                      icon: Icons.calendar_month_rounded,
+                      title: "Today's Schedule",
+                      trailing: const PhaseBadge('Phase 2'),
                     ),
-                    const SizedBox(height: 22),
-                  ],
-                  for (final s in _sections) ...[
-                    SectionHeader(title: s.title, trailing: PhaseBadge(s.phase)),
                     const SizedBox(height: 10),
-                    EmptyCard(
-                      icon: s.icon,
-                      title: s.emptyTitle,
-                      message: s.message,
+                    const _EmptyStrip(
+                      icon: Icons.schedule_rounded,
+                      text: 'No lectures to show today',
+                    ),
+                    const SizedBox(height: 24),
+                    SectionHeader(
+                      icon: Icons.event_available_rounded,
+                      title: 'Upcoming Events',
+                      trailing: const PhaseBadge('Phase 5'),
+                    ),
+                    const SizedBox(height: 10),
+                    const _EmptyStrip(
+                      icon: Icons.event_busy_outlined,
+                      text: 'No verified events listed yet',
                     ),
                     const SizedBox(height: 22),
+                    const _ComingSoonCard(),
                   ],
-                ],
+                ),
               ),
             ),
           ],
@@ -142,6 +81,8 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 }
+
+// ---------------------------------------------------------------- header
 
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({required this.profile});
@@ -158,114 +99,152 @@ class _HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = profile.valueOrNull;
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
+    final top = MediaQuery.of(context).padding.top;
+
+    return ClipPath(
+      clipper: const _WaveClipper(),
+      child: Container(
         color: AppColors.primaryDark,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        MediaQuery.of(context).padding.top + 12,
-        20,
-        24,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const ConnectLogo(light: true),
-              const Spacer(),
-              _HeaderIcon(
-                icon: Icons.notifications_none_rounded,
-                tooltip: 'Notifications',
-                onTap: () => context.push('/home/notifications'),
-              ),
-              const SizedBox(width: 8),
-              _HeaderIcon(
-                icon: Icons.chat_bubble_outline_rounded,
-                tooltip: 'Messages',
-                onTap: () => context.push('/home/messages'),
-              ),
-              const SizedBox(width: 10),
-              GestureDetector(
-                onTap: () => context.go('/profile'),
-                child: CircleAvatar(
-                  radius: 19,
-                  backgroundColor: Colors.white,
-                  child: p == null
-                      ? const Icon(Icons.person_rounded,
-                          color: AppColors.primary)
-                      : Text(
-                          p.initials,
-                          style: const TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          if (profile.isLoading && p == null)
-            const SizedBox(
-              height: 70,
+        child: Stack(
+          children: [
+            Positioned.fill(
               child: Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: Colors.white,
+                alignment: Alignment.centerRight,
+                child: FractionallySizedBox(
+                  widthFactor: 0.78,
+                  heightFactor: 1,
+                  child: Image.asset(
+                    'assets/images/campus.jpg',
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(-0.7, 0),
+                    cacheWidth: 800,
                   ),
                 ),
               ),
-            )
-          else if (p == null)
-            const Text(
-              'Welcome to CONNECT',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-              ),
-            )
-          else ...[
-            Text(
-              _greeting(),
-              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14),
             ),
-            const SizedBox(height: 2),
-            Text(
-              '${p.firstName}!',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Color(0xFF00623B),
+                      Color(0xF000623B),
+                      Color(0x1A00623B),
+                    ],
+                    stops: [0.0, 0.3, 0.85],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (p.departmentName != null && p.departmentName!.isNotEmpty)
-                  _InfoChip(
-                      icon: Icons.apartment_rounded, text: p.departmentName!),
-                _InfoChip(icon: Icons.school_rounded, text: p.levelLabel),
-                _InfoChip(
-                    icon: Icons.event_rounded, text: p.academicSession),
-              ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, top + 14, 20, 68),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: ConnectLogo(
+                            light: true,
+                            size: 44,
+                            tagline: 'Your University Life, Connected',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _HeaderIcon(
+                        icon: Icons.notifications_none_rounded,
+                        tooltip: 'Notifications',
+                        onTap: () => context.push('/home/notifications'),
+                      ),
+                      const SizedBox(width: 10),
+                      _HeaderIcon(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        tooltip: 'Messages',
+                        onTap: () => context.push('/home/messages'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 26),
+                  if (profile.isLoading && p == null)
+                    const SizedBox(
+                      height: 96,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (p == null)
+                    const Text(
+                      'Welcome to CONNECT',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    )
+                  else ...[
+                    Text(
+                      '${_greeting()},',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${p.firstName}! 👋',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 36,
+                        height: 1.15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _InfoPill(profile: p),
+                  ],
+                ],
+              ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
+}
+
+class _WaveClipper extends CustomClipper<Path> {
+  const _WaveClipper();
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    return Path()
+      ..lineTo(0, h - 26)
+      ..quadraticBezierTo(w * 0.28, h + 4, w * 0.62, h - 18)
+      ..quadraticBezierTo(w * 0.86, h - 32, w, h - 14)
+      ..lineTo(w, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
 class _HeaderIcon extends StatelessWidget {
@@ -285,23 +264,225 @@ class _HeaderIcon extends StatelessWidget {
       message: tooltip,
       child: InkResponse(
         onTap: onTap,
-        radius: 24,
+        radius: 26,
         child: Container(
-          width: 40,
-          height: 40,
+          width: 44,
+          height: 44,
           decoration: const BoxDecoration(
-            color: AppColors.onDarkSoft,
+            color: Color(0x73003D26),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: Colors.white, size: 22),
+          child: Icon(icon, color: Colors.white, size: 23),
         ),
       ),
     );
   }
 }
 
-class _InfoChip extends StatelessWidget {
-  const _InfoChip({required this.icon, required this.text});
+class _InfoPill extends StatelessWidget {
+  const _InfoPill({required this.profile});
+
+  final StudentProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final dept = profile.departmentName;
+    final studies = (dept != null && dept.isNotEmpty)
+        ? '$dept · ${profile.levelLabel}'
+        : profile.levelLabel;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      decoration: BoxDecoration(
+        color: const Color(0x4D003D26),
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.school_rounded, size: 20, color: Colors.white),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              studies,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Container(
+            width: 1,
+            height: 20,
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            color: const Color(0x66FFFFFF),
+          ),
+          const Icon(Icons.calendar_month_rounded,
+              size: 19, color: Colors.white),
+          const SizedBox(width: 6),
+          Text(
+            profile.academicSession,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- shortcuts
+
+class _ShortcutCard extends StatelessWidget {
+  const _ShortcutCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      _Shortcut(Icons.menu_book_rounded, 'Academics',
+          () => context.go('/academics')),
+      _Shortcut(Icons.groups_rounded, 'Community',
+          () => context.go('/community')),
+      _Shortcut(Icons.explore_rounded, 'Explore', () => context.go('/explore')),
+      _Shortcut(Icons.chat_bubble_rounded, 'Messages',
+          () => context.push('/home/messages')),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1F101828),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0)
+              Container(width: 1, height: 44, color: AppColors.border),
+            Expanded(child: _ShortcutTile(shortcut: items[i])),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Shortcut {
+  const _Shortcut(this.icon, this.label, this.onTap);
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+}
+
+class _ShortcutTile extends StatelessWidget {
+  const _ShortcutTile({required this.shortcut});
+
+  final _Shortcut shortcut;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: shortcut.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(shortcut.icon, size: 30, color: AppColors.primary),
+            const SizedBox(height: 6),
+            Text(
+              shortcut.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- cards
+
+class _CgpaCard extends StatelessWidget {
+  const _CgpaCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceGreen,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFD3EBDD)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+              color: Color(0xFFD3EBDD),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.bar_chart_rounded,
+                size: 34, color: AppColors.primary),
+          ),
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CGPA',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Set up your CGPA to track your academic progress.',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.35,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                SizedBox(height: 8),
+                PhaseBadge('Coming in Phase 2', background: Colors.white),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyStrip extends StatelessWidget {
+  const _EmptyStrip({required this.icon, required this.text});
 
   final IconData icon;
   final String text;
@@ -309,27 +490,143 @@ class _InfoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.onDarkSoft,
-        borderRadius: BorderRadius.circular(20),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 15, color: Colors.white),
-          const SizedBox(width: 6),
+          Icon(icon, size: 21, color: AppColors.primary),
+          const SizedBox(width: 10),
           Flexible(
             child: Text(
               text,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textSecondary,
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ComingSoonCard extends StatelessWidget {
+  const _ComingSoonCard();
+
+  static const _upcoming = [
+    'Announcements',
+    'Academic resources',
+    'Course communities',
+    'Marketplace',
+    'Elections',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceGreen,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFD3EBDD)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.rocket_launch_rounded,
+                  size: 34, color: AppColors.primary),
+              SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'More features coming soon',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      "We're building these next, one phase at a time.",
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final label in _upcoming)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RetryBanner extends StatelessWidget {
+  const _RetryBanner({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_off_rounded, color: AppColors.textSecondary),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Could not load your profile. Check your connection.',
+              style: TextStyle(fontSize: 13.5),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),
     );

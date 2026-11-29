@@ -4,16 +4,18 @@ import '../theme/app_colors.dart';
 import 'app_card.dart';
 
 class PhaseBadge extends StatelessWidget {
-  const PhaseBadge(this.label, {super.key});
+  const PhaseBadge(this.label,
+      {super.key, this.background = AppColors.surfaceGreen});
 
   final String label;
+  final Color background;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceGreen,
+        color: background,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
