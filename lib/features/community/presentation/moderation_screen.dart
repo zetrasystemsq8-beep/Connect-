@@ -94,7 +94,7 @@ class _ReportCard extends ConsumerWidget {
       ref.invalidate(openReportsProvider);
       ref.invalidate(feedProvider);
       if (context.mounted) {
-        _toast(context, action == 'remove' ? 'Content removed.' : 'Report dismissed.');
+        _toast(context, action == 'remove' ? 'Content removed.' : (action == 'handled' ? 'Marked as handled.' : 'Report dismissed.'));
       }
     } catch (e) {
       if (context.mounted) _toast(context, friendlyError(e));
@@ -137,8 +137,9 @@ class _ReportCard extends ConsumerWidget {
               Expanded(
                 child: FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-                  onPressed: () => _resolve(context, ref, 'remove'),
-                  child: const Text('Remove'),
+                  onPressed: () => _resolve(
+                      context, ref, item.targetType == 'user' ? 'handled' : 'remove'),
+                  child: Text(item.targetType == 'user' ? 'Mark handled' : 'Remove'),
                 ),
               ),
             ],

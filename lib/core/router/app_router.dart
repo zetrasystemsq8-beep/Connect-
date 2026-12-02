@@ -22,7 +22,19 @@ import '../../features/community/presentation/feed_screen.dart';
 import '../../features/community/presentation/moderation_screen.dart';
 import '../../features/community/presentation/post_detail_screen.dart';
 import '../../features/home/home_screen.dart';
-import '../../features/placeholders/placeholder_screens.dart';
+import '../../features/events/events_data.dart';
+import '../../features/events/events_screens.dart';
+import '../../features/explore/explore_screen.dart';
+import '../../features/marketplace/listing_detail_screen.dart';
+import '../../features/marketplace/listing_form_screen.dart';
+import '../../features/marketplace/marketplace_data.dart';
+import '../../features/marketplace/marketplace_screen.dart';
+import '../../features/messaging/presentation/chat_screen.dart';
+import '../../features/messaging/presentation/messages_screen.dart';
+import '../../features/messaging/presentation/new_chat_screen.dart';
+import '../../features/notifications/notifications.dart';
+import '../../features/opportunities/opportunities.dart';
+import '../../features/services/services.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/shell/main_shell.dart';
@@ -62,6 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(
+        path: '/chat/:id',
+        builder: (_, s) => ChatScreen(conversationId: s.pathParameters['id']!),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(shell: shell),
         branches: [
@@ -74,6 +90,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: 'messages',
                   builder: (_, __) => const MessagesScreen(),
+                  routes: [
+                    GoRoute(path: 'new', builder: (_, __) => const NewChatScreen()),
+                    GoRoute(path: 'group', builder: (_, __) => const NewGroupScreen()),
+                  ],
                 ),
                 GoRoute(
                   path: 'notifications',
@@ -170,6 +190,81 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/explore',
               builder: (_, __) => const ExploreScreen(),
+              routes: [
+                GoRoute(
+                  path: 'marketplace',
+                  builder: (_, __) => const MarketplaceScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'new',
+                      builder: (_, s) => ListingFormScreen(
+                          initialCategory: s.extra is String ? s.extra as String : null),
+                    ),
+                    GoRoute(
+                      path: 'edit',
+                      builder: (_, s) => ListingFormScreen(listing: s.extra as Listing?),
+                    ),
+                    GoRoute(
+                      path: 'item/:id',
+                      builder: (_, s) =>
+                          ListingDetailScreen(listingId: s.pathParameters['id']!),
+                    ),
+                    GoRoute(
+                      path: 'seller/:id',
+                      builder: (_, s) => SellerScreen(userId: s.pathParameters['id']!),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'accommodation',
+                  builder: (_, __) => const MarketplaceScreen(
+                    title: 'Accommodation',
+                    lockedCategory: 'accommodation',
+                  ),
+                ),
+                GoRoute(
+                  path: 'events',
+                  builder: (_, __) => const EventsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      builder: (_, s) => EventFormScreen(event: s.extra as CampusEvent?),
+                    ),
+                    GoRoute(
+                      path: 'item/:id',
+                      builder: (_, s) =>
+                          EventDetailScreen(eventId: s.pathParameters['id']!),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'opportunities',
+                  builder: (_, __) => const OpportunitiesScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      builder: (_, s) =>
+                          OpportunityFormScreen(item: s.extra as Opportunity?),
+                    ),
+                    GoRoute(
+                      path: 'item/:id',
+                      builder: (_, s) => OpportunityDetailScreen(
+                          opportunityId: s.pathParameters['id']!),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'services',
+                  builder: (_, __) => const ServicesScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      builder: (_, s) =>
+                          ServiceFormScreen(item: s.extra as CampusService?),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ]),
           // ---- Profile ----

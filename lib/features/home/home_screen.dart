@@ -8,6 +8,12 @@ import '../../core/widgets/connect_logo.dart';
 import '../../core/widgets/phase_badge.dart';
 import '../../core/widgets/section_header.dart';
 import '../academics/data/academics_models.dart';
+import '../events/events_data.dart';
+import '../events/events_screens.dart';
+import '../marketplace/marketplace_data.dart';
+import '../marketplace/marketplace_screen.dart';
+import '../messaging/data/messaging_repository.dart';
+import '../notifications/notifications.dart';
 import '../academics/data/academics_repository.dart';
 import '../profile/data/profile_repository.dart';
 import '../profile/data/student_profile.dart';
@@ -18,6 +24,8 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
+    final unreadMessages = ref.watch(unreadMessagesProvider);
+    final unreadNotifications = ref.watch(unreadNotificationsProvider);
 
     return Scaffold(
       body: RefreshIndicator(
@@ -32,7 +40,11 @@ class HomeScreen extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           children: [
-            _HomeHeader(profile: profile),
+            _HomeHeader(
+              profile: profile,
+              unreadMessages: unreadMessages,
+              unreadNotifications: unreadNotifications,
+            ),
             // Pull the content up so the shortcut card overlaps the header.
             Transform.translate(
               offset: const Offset(0, -34),
@@ -53,16 +65,9 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: 24),
                     const _ScheduleSection(),
                     const _DeadlineSection(),
-                    SectionHeader(
-                      icon: Icons.event_available_rounded,
-                      title: 'Upcoming Events',
-                      trailing: const PhaseBadge('Phase 5'),
-                    ),
-                    const SizedBox(height: 10),
-                    const _EmptyStrip(
-                      icon: Icons.event_busy_outlined,
-                      text: 'No verified events listed yet',
-                    ),
+                    const _EventsSection(),
+                    const SizedBox(height: 22),
+                    const _MarketSection(),
                     const SizedBox(height: 22),
                     const _ComingSoonCard(),
                   ],
@@ -79,9 +84,15 @@ class HomeScreen extends ConsumerWidget {
 // ---------------------------------------------------------------- header
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.profile});
+  const _HomeHeader({
+    required this.profile,
+    required this.unreadMessages,
+    required this.unreadNotifications,
+  });
 
   final AsyncValue<StudentProfile?> profile;
+  final int unreadMessages;
+  final int unreadNotifications;
 
   static String _greeting() {
     final h = DateTime.now().hour;
@@ -153,12 +164,14 @@ class _HomeHeader extends StatelessWidget {
                       _HeaderIcon(
                         icon: Icons.notifications_none_rounded,
                         tooltip: 'Notifications',
+                        badge: unreadNotifications,
                         onTap: () => context.push('/home/notifications'),
                       ),
                       const SizedBox(width: 10),
                       _HeaderIcon(
                         icon: Icons.chat_bubble_outline_rounded,
                         tooltip: 'Messages',
+                        badge: unreadMessages,
                         onTap: () => context.push('/home/messages'),
                       ),
                     ],
@@ -246,11 +259,13 @@ class _HeaderIcon extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
+    this.badge = 0,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -259,14 +274,45 @@ class _HeaderIcon extends StatelessWidget {
       child: InkResponse(
         onTap: onTap,
         radius: 26,
-        child: Container(
+        child: SizedBox(
           width: 44,
           height: 44,
-          decoration: const BoxDecoration(
-            color: Color(0x73003D26),
-            shape: BoxShape.circle,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: Color(0x73003D26),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: Colors.white, size: 23),
+              ),
+              if (badge > 0)
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    constraints: const BoxConstraints(minWidth: 18),
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      badge > 99 ? '99+' : '$badge',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
-          child: Icon(icon, color: Colors.white, size: 23),
         ),
       ),
     );
@@ -678,6 +724,111 @@ class _DeadlineSection extends ConsumerWidget {
   }
 }
 
+
+class _EventsSection extends ConsumerWidget {
+  const _EventsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final events =
+        ref.watch(upcomingEventsProvider).valueOrNull ?? const <CampusEvent>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          icon: Icons.event_available_rounded,
+          title: 'Upcoming Events',
+          trailing: TextButton(
+            onPressed: () => context.push('/explore/events'),
+            child: const Text('View all',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (events.isEmpty)
+          const _EmptyStrip(
+            icon: Icons.event_busy_outlined,
+            text: 'No verified events listed yet',
+          )
+        else
+          for (final e in events.take(2))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: EventTile(event: e),
+            ),
+      ],
+    );
+  }
+}
+
+class _MarketSection extends ConsumerWidget {
+  const _MarketSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items =
+        ref.watch(marketListProvider(const MarketQuery())).valueOrNull ?? const <Listing>[];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          icon: Icons.storefront_rounded,
+          title: 'Marketplace',
+          trailing: TextButton(
+            onPressed: () => context.push('/explore/marketplace'),
+            child: const Text('View all',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 190,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length > 6 ? 6 : items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (_, i) {
+              final l = items[i];
+              return InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => context.push('/explore/marketplace/item/${l.id}'),
+                child: Container(
+                  width: 140,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ListingThumb(listing: l, size: 122),
+                      const SizedBox(height: 6),
+                      Text(l.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                      Text(l.priceLabel,
+                          maxLines: 1,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                              color: AppColors.primaryDark)),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 4),
+      ],
+    );
+  }
+}
+
 class _EmptyStrip extends StatelessWidget {
   const _EmptyStrip({required this.icon, required this.text});
 
@@ -720,8 +871,7 @@ class _ComingSoonCard extends StatelessWidget {
 
   static const _upcoming = [
     'Official announcements',
-    'Marketplace',
-    'Events',
+    'Governance',
     'Elections',
   ];
 

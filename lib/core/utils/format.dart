@@ -48,3 +48,16 @@ String timeAgo(DateTime d) {
 
 String normalizeCode(String s) =>
     s.trim().toUpperCase().replaceAll(RegExp(r'\s+'), ' ');
+
+String formatNaira(num v) {
+  final whole = v.truncate().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 == 0) buf.write(',');
+    buf.write(whole[i]);
+  }
+  final frac = v - v.truncate();
+  final cents =
+      frac > 0 ? '.${(frac * 100).round().toString().padLeft(2, '0')}' : '';
+  return '\u20A6$buf$cents';
+}

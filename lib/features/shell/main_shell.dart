@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../messaging/data/messaging_repository.dart';
 
 class _NavItem {
   const _NavItem(this.icon, this.selectedIcon, this.label);
@@ -11,7 +13,7 @@ class _NavItem {
   final String label;
 }
 
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
@@ -25,7 +27,8 @@ class MainShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(realtimeProvider); // live messages and notifications
     return Scaffold(
       body: shell,
       bottomNavigationBar: Container(

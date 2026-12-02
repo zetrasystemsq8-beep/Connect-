@@ -7,13 +7,16 @@ Flutter + Supabase, Android-first.
 - Phase 2 Academics: courses, CGPA, timetable, assignments, past questions, study materials
 - Phase 3 Community: course/department/level/general communities, posts, comments, likes,
   anonymous posts, pinning, reporting, moderation queue
-- Phases 4 to 6: messaging, campus ecosystem, governance (not started)
+- Phase 4 Messaging: direct and group chats (realtime), photo/file sharing, unread badges, block/report, in-app notifications
+- Phase 5 Campus ecosystem: marketplace (with accommodation), events, opportunities, student services
+- Phase 6 Governance and elections: not started
 
 ## Supabase setup
 Run these in the SQL Editor, in order (all objects start with `connect_`):
 1. `supabase/migrations/20260101000000_phase1_foundation.sql`
 2. `supabase/migrations/20260102000000_phase2_academics.sql`
 3. `supabase/migrations/20260103000000_phase3_community.sql`
+4. `supabase/migrations/20260104000000_phase4_5_messaging_campus.sql`
 
 Then add faculties, departments and the current session (`supabase/seed_template.sql`).
 
@@ -33,6 +36,6 @@ Install `app-arm64-v8a-release.apk` on most phones.
 
 ## Known limits
 - Grade scale is the Nigerian 5-point scale (see `Grading` in academics_models.dart).
-- No reminders or push notifications yet (planned with Phase 4).
+- No reminders or phone push notifications yet (in-app notifications only; push needs Firebase setup).
 - Course representatives can post announcements anywhere and pin only in course communities;
   per-course representative assignment comes later.
