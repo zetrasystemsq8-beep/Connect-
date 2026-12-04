@@ -9,7 +9,7 @@ Flutter + Supabase, Android-first.
   anonymous posts, pinning, reporting, moderation queue
 - Phase 4 Messaging: direct and group chats (realtime), photo/file sharing, unread badges, block/report, in-app notifications
 - Phase 5 Campus ecosystem: marketplace (with accommodation), events, opportunities, student services
-- Phase 6 Governance and elections: not started
+- Phase 6 Elections and governance: electoral committees, per-election voter register, candidate applications, secret ballot, committee-approved results, 48-hour disputes, audit chain, representatives
 
 ## Supabase setup
 Run these in the SQL Editor, in order (all objects start with `connect_`):
@@ -17,6 +17,7 @@ Run these in the SQL Editor, in order (all objects start with `connect_`):
 2. `supabase/migrations/20260102000000_phase2_academics.sql`
 3. `supabase/migrations/20260103000000_phase3_community.sql`
 4. `supabase/migrations/20260104000000_phase4_5_messaging_campus.sql`
+5. `supabase/migrations/20260105000000_phase6_elections.sql`
 
 Then add faculties, departments and the current session (`supabase/seed_template.sql`).
 

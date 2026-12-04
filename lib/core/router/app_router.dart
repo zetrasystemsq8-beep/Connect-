@@ -22,6 +22,12 @@ import '../../features/community/presentation/feed_screen.dart';
 import '../../features/community/presentation/moderation_screen.dart';
 import '../../features/community/presentation/post_detail_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/elections/committee_screens.dart';
+import '../../features/elections/election_actions_screens.dart';
+import '../../features/elections/election_manage_screen.dart';
+import '../../features/elections/elections_models.dart';
+import '../../features/elections/elections_screens.dart';
+import '../../features/elections/representatives_screen.dart';
 import '../../features/events/events_data.dart';
 import '../../features/events/events_screens.dart';
 import '../../features/explore/explore_screen.dart';
@@ -250,6 +256,73 @@ final routerProvider = Provider<GoRouter>((ref) {
                       path: 'item/:id',
                       builder: (_, s) => OpportunityDetailScreen(
                           opportunityId: s.pathParameters['id']!),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'elections',
+                  builder: (_, __) => const ElectionsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'e/:id',
+                      builder: (_, s) =>
+                          ElectionDetailScreen(electionId: s.pathParameters['id']!),
+                      routes: [
+                        GoRoute(
+                          path: 'apply',
+                          builder: (_, s) => ApplyScreen(electionId: s.pathParameters['id']!),
+                        ),
+                        GoRoute(
+                          path: 'vote',
+                          builder: (_, s) => VoteScreen(electionId: s.pathParameters['id']!),
+                        ),
+                        GoRoute(
+                          path: 'complaint',
+                          builder: (_, s) =>
+                              ComplaintFormScreen(electionId: s.pathParameters['id']!),
+                        ),
+                      ],
+                    ),
+                    GoRoute(
+                      path: 'committee',
+                      builder: (_, __) => const CommitteeScreen(),
+                      routes: [
+                        GoRoute(
+                          path: 'new',
+                          builder: (_, s) => ElectionFormScreen(committee: s.extra as Committee?),
+                        ),
+                        GoRoute(
+                          path: 'edit',
+                          builder: (_, s) => ElectionFormScreen(election: s.extra as Election?),
+                        ),
+                        GoRoute(
+                          path: 'manage/:id',
+                          builder: (_, s) =>
+                              ElectionManageScreen(electionId: s.pathParameters['id']!),
+                        ),
+                      ],
+                    ),
+                    GoRoute(
+                      path: 'committees',
+                      builder: (_, __) => const CommitteesAdminScreen(),
+                      routes: [
+                        GoRoute(
+                          path: ':id',
+                          builder: (_, s) =>
+                              CommitteeMembersScreen(committee: s.extra as Committee),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'governance',
+                  builder: (_, __) => const RepresentativesScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'rep/:id',
+                      builder: (_, s) =>
+                          RepresentativeDetailScreen(rep: s.extra as Representative),
                     ),
                   ],
                 ),

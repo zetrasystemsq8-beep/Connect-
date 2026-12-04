@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/phase_badge.dart';
 
 class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
@@ -16,6 +15,8 @@ class ExploreScreen extends StatelessWidget {
       _Tile(Icons.event_rounded, 'Events', 'Verified campus events', '/explore/events'),
       _Tile(Icons.work_rounded, 'Opportunities', 'Scholarships and internships', '/explore/opportunities'),
       _Tile(Icons.support_agent_rounded, 'Student Services', 'Campus contacts and help', '/explore/services'),
+      _Tile(Icons.how_to_vote_rounded, 'Elections', 'Vote, apply and see results', '/explore/elections'),
+      _Tile(Icons.account_balance_rounded, 'Governance', 'Your elected representatives', '/explore/governance'),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Explore')),
@@ -30,23 +31,6 @@ class ExploreScreen extends StatelessWidget {
             crossAxisSpacing: 12,
             childAspectRatio: 1.15,
             children: [for (final t in tiles) _TileCard(tile: t)],
-          ),
-          const SizedBox(height: 22),
-          const Text('Student governance',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          const SoonTile(
-            icon: Icons.account_balance_rounded,
-            title: 'Governance',
-            subtitle: 'Representatives and accountability',
-            phase: 'Phase 6',
-          ),
-          const SizedBox(height: 10),
-          const SoonTile(
-            icon: Icons.how_to_vote_rounded,
-            title: 'Elections',
-            subtitle: 'Official, verified student elections',
-            phase: 'Phase 6',
           ),
         ],
       ),

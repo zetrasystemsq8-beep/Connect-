@@ -871,8 +871,8 @@ class _ComingSoonCard extends StatelessWidget {
 
   static const _upcoming = [
     'Official announcements',
-    'Governance',
-    'Elections',
+    'Lost and found',
+    'Student clubs',
   ];
 
   @override
