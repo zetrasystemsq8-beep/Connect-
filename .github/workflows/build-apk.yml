@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -16,6 +16,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - uses: subosito/flutter-action@v2
         with:
@@ -44,14 +53,19 @@ jobs:
         run: flutter test
         continue-on-error: true
 
-      - name: Build release APKs
+      - name: Build release APKs (retries if the network fails)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: >
-          flutter build apk --release --split-per-abi
-          --dart-define=SUPABASE_URL="$SUPABASE_URL"
-          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release --split-per-abi \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" && exit 0
+            echo "Attempt $i failed. Waiting before retrying..."
+            sleep $((i * 60))
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
