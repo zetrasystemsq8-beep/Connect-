@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/utils/validators.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/picker_field.dart';
@@ -24,6 +28,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late final TextEditingController _phone;
   late final TextEditingController _session;
   String? _level;
+  XFile? _photo;
   bool _saving = false;
   String? _error;
 
@@ -53,11 +58,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       _error = null;
     });
     try {
-      await ref.read(profileRepositoryProvider).updateMine(
+      final repo = ref.read(profileRepositoryProvider);
+      final avatarPath = _photo == null ? null : await repo.uploadAvatar(_photo!.path);
+      await repo.updateMine(
             fullName: _name.text,
             phone: _phone.text,
             level: int.parse(_level!),
             session: _session.text,
+            avatarPath: avatarPath,
           );
       ref.invalidate(profileProvider);
       if (mounted) {
@@ -84,6 +92,32 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             key: _formKey,
             child: Column(
               children: [
+                Center(
+                  child: Column(children: [
+                    _photo != null
+                        ? ClipOval(
+                            child: Image.file(File(_photo!.path),
+                                width: 96, height: 96, fit: BoxFit.cover, cacheWidth: 300),
+                          )
+                        : UserAvatar(
+                            name: _name.text,
+                            path: ref.read(profileProvider).valueOrNull?.avatarUrl,
+                            radius: 48,
+                          ),
+                    TextButton.icon(
+                      onPressed: _saving
+                          ? null
+                          : () async {
+                              final f = await ImagePicker().pickImage(
+                                  source: ImageSource.gallery, maxWidth: 512, imageQuality: 70);
+                              if (f != null) setState(() => _photo = f);
+                            },
+                      icon: const Icon(Icons.add_a_photo_outlined),
+                      label: const Text('Change photo'),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 10),
                 AppTextField(
                   controller: _name,
                   label: 'Full name',

@@ -9,6 +9,8 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/nav_tile.dart';
 import '../../community/data/community_repository.dart';
+import '../../elections/elections_repository.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../../core/widgets/phase_badge.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../auth/data/auth_repository.dart';
@@ -81,18 +83,7 @@ class _ProfileBody extends ConsumerWidget {
           padding: const EdgeInsets.all(20),
           child: Column(
             children: [
-              CircleAvatar(
-                radius: 38,
-                backgroundColor: AppColors.primary,
-                child: Text(
-                  profile.initials,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+              UserAvatar(name: profile.fullName, path: profile.avatarUrl, radius: 38),
               const SizedBox(height: 12),
               Text(
                 profile.fullName,
@@ -206,15 +197,21 @@ class _ProfileBody extends ConsumerWidget {
         const SizedBox(height: 24),
         const SectionHeader(title: 'Settings'),
         const SizedBox(height: 10),
-        const SoonTile(
-            icon: Icons.lock_outline_rounded,
-            title: 'Privacy controls',
-            phase: 'Coming soon'),
-        const SizedBox(height: 10),
-        const SoonTile(
-            icon: Icons.notifications_none_rounded,
-            title: 'Notification preferences',
-            phase: 'Phase 4'),
+        NavTile(
+          icon: Icons.lock_outline_rounded,
+          title: 'Privacy and notifications',
+          subtitle: 'Who can find or message you, what alerts you get',
+          onTap: () => context.push('/profile/settings'),
+        ),
+        if (ref.watch(isAdminProvider)) ...[
+          const SizedBox(height: 10),
+          NavTile(
+            icon: Icons.admin_panel_settings_outlined,
+            title: 'Admin dashboard',
+            subtitle: 'Students, roles, announcements and lists',
+            onTap: () => context.push('/profile/admin'),
+          ),
+        ],
         const SizedBox(height: 24),
         SecondaryButton(
           label: 'Log out',

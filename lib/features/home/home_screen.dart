@@ -8,6 +8,7 @@ import '../../core/widgets/connect_logo.dart';
 import '../../core/widgets/phase_badge.dart';
 import '../../core/widgets/section_header.dart';
 import '../academics/data/academics_models.dart';
+import '../announcements/announcements.dart';
 import '../events/events_data.dart';
 import '../events/events_screens.dart';
 import '../marketplace/marketplace_data.dart';
@@ -61,6 +62,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: 16),
+                    const _AnnouncementsSection(),
                     const _CgpaCard(),
                     const SizedBox(height: 24),
                     const _ScheduleSection(),
@@ -463,6 +465,39 @@ class _ShortcutTile extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------- cards
+
+class _AnnouncementsSection extends ConsumerWidget {
+  const _AnnouncementsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(announcementsProvider).valueOrNull ?? const <Announcement>[];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            icon: Icons.campaign_rounded,
+            title: 'Important announcements',
+            trailing: TextButton(
+              onPressed: () => context.push('/home/announcements'),
+              child: const Text('View all',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final a in items.take(2))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AnnouncementCard(item: a, compact: true),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 class _CgpaCard extends ConsumerWidget {
   const _CgpaCard();
@@ -870,7 +905,6 @@ class _ComingSoonCard extends StatelessWidget {
   const _ComingSoonCard();
 
   static const _upcoming = [
-    'Official announcements',
     'Lost and found',
     'Student clubs',
   ];

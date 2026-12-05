@@ -79,6 +79,24 @@ class AuthRepository {
     await _client.auth.resend(type: OtpType.signup, email: email.trim());
   }
 
+  Future<void> sendResetCode(String email) async {
+    await _client.auth.resetPasswordForEmail(email.trim());
+  }
+
+  /// Checks the emailed code, then sets the new password.
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _client.auth.verifyOTP(
+      email: email.trim(),
+      token: code.trim(),
+      type: OtpType.recovery,
+    );
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
+  }
+
   Future<void> signOut() => _client.auth.signOut();
 }
 
@@ -111,6 +129,9 @@ String friendlyAuthError(Object e) {
         m.contains('clientexception')) {
       return network;
     }
+    if (m.contains('banned') || m.contains('suspended')) {
+      return 'This account has been suspended. Contact the university admin.';
+    }
     if (m.contains('invalid login')) {
       return 'Email or password is incorrect.';
     }
@@ -124,7 +145,13 @@ String friendlyAuthError(Object e) {
       return 'Could not create your profile. This matriculation number or '
           'email may already be registered.';
     }
-    if (m.contains('rate limit') || m.contains('too many')) {
+    if (m.contains('token') && (m.contains('expired') || m.contains('invalid'))) {
+      return 'That code is wrong or has expired. Request a new one.';
+    }
+    if (m.contains('different from the old password') || m.contains('same password')) {
+      return 'Choose a password different from your old one.';
+    }
+    if (m.contains('rate limit') || m.contains('too many') || m.contains('seconds')) {
       return 'Too many attempts. Please wait a few minutes and try again.';
     }
     return e.message;

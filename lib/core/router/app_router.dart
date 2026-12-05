@@ -13,6 +13,9 @@ import '../../features/academics/presentation/library_screen.dart';
 import '../../features/academics/presentation/timetable_screen.dart';
 import '../../features/academics/presentation/upload_screen.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/admin/admin_screens.dart';
+import '../../features/announcements/announcements.dart';
+import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
@@ -43,6 +46,7 @@ import '../../features/opportunities/opportunities.dart';
 import '../../features/services/services.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/settings/settings.dart';
 import '../../features/shell/main_shell.dart';
 
 class GoRouterRefreshStream extends ChangeNotifier {
@@ -70,7 +74,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final loggedIn = auth.currentSession != null;
       final loc = state.matchedLocation;
-      const publicRoutes = {'/welcome', '/login', '/register'};
+      const publicRoutes = {'/welcome', '/login', '/register', '/forgot'};
       if (!loggedIn && !publicRoutes.contains(loc)) return '/welcome';
       // /register is excluded so the success screen can finish showing.
       if (loggedIn && (loc == '/welcome' || loc == '/login')) return '/home';
@@ -80,6 +84,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(path: '/forgot', builder: (_, __) => const ForgotPasswordScreen()),
       GoRoute(
         path: '/chat/:id',
         builder: (_, s) => ChatScreen(conversationId: s.pathParameters['id']!),
@@ -104,6 +109,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: 'notifications',
                   builder: (_, __) => const NotificationsScreen(),
+                ),
+                GoRoute(
+                  path: 'announcements',
+                  builder: (_, __) => const AnnouncementsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      builder: (_, s) => AnnouncementFormScreen(item: s.extra as Announcement?),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -353,6 +368,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: 'moderation',
                   builder: (_, __) => const ModerationScreen(),
+                ),
+                GoRoute(
+                  path: 'settings',
+                  builder: (_, __) => const SettingsScreen(),
+                ),
+                GoRoute(
+                  path: 'admin',
+                  builder: (_, __) => const AdminDashboardScreen(),
+                  routes: [
+                    GoRoute(path: 'students', builder: (_, __) => const AdminStudentsScreen()),
+                    GoRoute(path: 'lists', builder: (_, __) => const AdminListsScreen()),
+                    GoRoute(path: 'log', builder: (_, __) => const AdminLogScreen()),
+                  ],
                 ),
               ],
             ),

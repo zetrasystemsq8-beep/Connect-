@@ -11,6 +11,7 @@ class StudentProfile {
     this.facultyName,
     this.departmentName,
     this.avatarUrl,
+    this.accountStatus = 'active',
   });
 
   final String id;
@@ -24,6 +25,7 @@ class StudentProfile {
   final String? facultyName;
   final String? departmentName;
   final String? avatarUrl;
+  final String accountStatus;
 
   String get firstName {
     final parts = fullName.trim().split(RegExp(r'\s+'));
@@ -57,6 +59,7 @@ class StudentProfile {
       currentLevel: (map['current_level'] as num).toInt(),
       academicSession: map['academic_session'] as String,
       avatarUrl: map['avatar_url'] as String?,
+      accountStatus: (map['account_status'] as String?) ?? 'active',
       facultyName:
           (faculty?['name'] as String?) ?? (map['faculty_other'] as String?),
       departmentName: (department?['name'] as String?) ??

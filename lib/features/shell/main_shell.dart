@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../auth/data/auth_repository.dart';
 import '../messaging/data/messaging_repository.dart';
+import '../profile/data/profile_repository.dart';
+import '../profile/data/student_profile.dart';
 
 class _NavItem {
   const _NavItem(this.icon, this.selectedIcon, this.label);
@@ -29,6 +32,16 @@ class MainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(realtimeProvider); // live messages and notifications
+    // A suspended student is signed out as soon as the app notices.
+    ref.listen<AsyncValue<StudentProfile?>>(profileProvider, (prev, next) {
+      final p = next.valueOrNull;
+      if (p != null && p.accountStatus == 'suspended') {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('This account has been suspended. Contact the university admin.'),
+        ));
+        ref.read(authRepositoryProvider).signOut();
+      }
+    });
     return Scaffold(
       body: shell,
       bottomNavigationBar: Container(
