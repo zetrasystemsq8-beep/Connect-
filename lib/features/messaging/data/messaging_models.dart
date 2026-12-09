@@ -9,6 +9,7 @@ class ConversationSummary {
     this.lastBody,
     this.lastAt,
     this.lastSenderId,
+    this.otherAvatar,
   });
 
   final String id;
@@ -20,6 +21,7 @@ class ConversationSummary {
   final String? lastBody;
   final DateTime? lastAt;
   final String? lastSenderId;
+  final String? otherAvatar;
 
   bool get isGroup => kind == 'group';
 
@@ -34,6 +36,7 @@ class ConversationSummary {
             ? null
             : DateTime.parse(m['last_at'] as String).toLocal(),
         lastSenderId: m['last_sender_id'] as String?,
+        otherAvatar: m['other_avatar'] as String?,
         unread: (m['unread_count'] as num).toInt(),
         memberCount: (m['member_count'] as num).toInt(),
       );

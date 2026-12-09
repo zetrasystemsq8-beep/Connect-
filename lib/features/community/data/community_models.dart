@@ -63,6 +63,8 @@ class Post {
     required this.likedByMe,
     required this.isMine,
     this.authorName,
+    this.imagePath,
+    this.authorAvatar,
   });
 
   final String id;
@@ -77,6 +79,10 @@ class Post {
   final bool likedByMe;
   final bool isMine;
   final String? authorName;
+  final String? imagePath;
+  final String? authorAvatar;
+
+  bool get isPoll => kind == 'poll';
 
   String get displayAuthor => isAnonymous ? 'Anonymous' : (authorName ?? 'Student');
 
@@ -93,6 +99,32 @@ class Post {
         likedByMe: (m['liked_by_me'] as bool?) ?? false,
         isMine: (m['is_mine'] as bool?) ?? false,
         authorName: m['author_name'] as String?,
+        imagePath: m['image_path'] as String?,
+        authorAvatar: m['author_avatar'] as String?,
+      );
+}
+
+class PollOption {
+  const PollOption({
+    required this.id,
+    required this.label,
+    required this.votes,
+    required this.myVote,
+    required this.total,
+  });
+
+  final String id;
+  final String label;
+  final int votes;
+  final bool myVote;
+  final int total;
+
+  factory PollOption.fromMap(Map<String, dynamic> m) => PollOption(
+        id: m['option_id'] as String,
+        label: m['label'] as String,
+        votes: (m['votes'] as num).toInt(),
+        myVote: (m['my_vote'] as bool?) ?? false,
+        total: (m['total'] as num).toInt(),
       );
 }
 

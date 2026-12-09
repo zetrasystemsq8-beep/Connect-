@@ -8,6 +8,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
 import '../data/community_models.dart';
+import 'post_card.dart';
 import '../data/community_repository.dart';
 
 class CommunityScreen extends ConsumerWidget {
@@ -61,6 +62,7 @@ class CommunityScreen extends ConsumerWidget {
                     style: TextStyle(color: AppColors.textSecondary, height: 1.4),
                   ),
                 ),
+                const _TrendingSection(),
                 for (final c in list) ...[
                   _CommunityTile(community: c),
                   const SizedBox(height: 10),
@@ -116,6 +118,36 @@ class _CommunityTile extends StatelessWidget {
           const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
         ],
       ),
+    );
+  }
+}
+
+class _TrendingSection extends ConsumerWidget {
+  const _TrendingSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final posts = ref.watch(trendingProvider).valueOrNull ?? const <Post>[];
+    if (posts.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(children: [
+          Icon(Icons.local_fire_department_rounded, color: AppColors.primary),
+          SizedBox(width: 8),
+          Text('Trending this week',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 10),
+        for (final p in posts.take(3)) ...[
+          PostCard(post: p, onTap: () => context.push('/community/post/${p.id}')),
+          const SizedBox(height: 10),
+        ],
+        const SizedBox(height: 8),
+        const Text('Your communities',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+      ],
     );
   }
 }

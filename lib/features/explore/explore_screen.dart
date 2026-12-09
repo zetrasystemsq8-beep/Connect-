@@ -15,6 +15,8 @@ class ExploreScreen extends StatelessWidget {
       _Tile(Icons.event_rounded, 'Events', 'Verified campus events', '/explore/events'),
       _Tile(Icons.work_rounded, 'Opportunities', 'Scholarships and internships', '/explore/opportunities'),
       _Tile(Icons.support_agent_rounded, 'Student Services', 'Campus contacts and help', '/explore/services'),
+      _Tile(Icons.search_rounded, 'Lost and Found', 'Report or find lost items', '/explore/lost-found'),
+      _Tile(Icons.groups_2_rounded, 'Student Clubs', 'Join clubs and societies', '/explore/clubs'),
       _Tile(Icons.how_to_vote_rounded, 'Elections', 'Vote, apply and see results', '/explore/elections'),
       _Tile(Icons.account_balance_rounded, 'Governance', 'Your elected representatives', '/explore/governance'),
     ];

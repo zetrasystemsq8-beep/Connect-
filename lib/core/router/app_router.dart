@@ -31,9 +31,11 @@ import '../../features/elections/election_manage_screen.dart';
 import '../../features/elections/elections_models.dart';
 import '../../features/elections/elections_screens.dart';
 import '../../features/elections/representatives_screen.dart';
+import '../../features/clubs/clubs.dart';
 import '../../features/events/events_data.dart';
 import '../../features/events/events_screens.dart';
 import '../../features/explore/explore_screen.dart';
+import '../../features/lostfound/lost_found.dart';
 import '../../features/marketplace/listing_detail_screen.dart';
 import '../../features/marketplace/listing_form_screen.dart';
 import '../../features/marketplace/marketplace_data.dart';
@@ -327,6 +329,30 @@ final routerProvider = Provider<GoRouter>((ref) {
                               CommitteeMembersScreen(committee: s.extra as Committee),
                         ),
                       ],
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'lost-found',
+                  builder: (_, __) => const LostFoundScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      builder: (_, s) => LostFoundFormScreen(item: s.extra as LostFoundItem?),
+                    ),
+                    GoRoute(
+                      path: 'item/:id',
+                      builder: (_, s) => LostFoundDetailScreen(itemId: s.pathParameters['id']!),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'clubs',
+                  builder: (_, __) => const ClubsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      builder: (_, s) => ClubFormScreen(club: s.extra as Club?),
                     ),
                   ],
                 ),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -41,13 +43,46 @@ class CommunityRepository {
     required String kind,
     required String body,
     required bool anonymous,
+    String? imagePath,
+    List<String>? pollOptions,
   }) async {
     await _c.rpc('connect_create_post', params: {
       'p_community': communityId,
       'p_kind': kind,
       'p_body': body,
       'p_anonymous': anonymous,
+      'p_image_path': imagePath,
+      'p_poll_options': pollOptions,
     });
+  }
+
+  String postImageUrl(String path) => _c.storage.from('connect-posts').getPublicUrl(path);
+
+  Future<String> uploadPostImage(String localPath) async {
+    final uid = _c.auth.currentUser!.id;
+    final bytes = await File(localPath).readAsBytes();
+    final ext = localPath.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+    final path = '$uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _c.storage.from('connect-posts').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: ext == 'png' ? 'image/png' : 'image/jpeg'),
+        );
+    return path;
+  }
+
+  Future<List<PollOption>> poll(String postId) async {
+    final res = await _c.rpc('connect_poll_get', params: {'p_post': postId});
+    return _rows(res).map(PollOption.fromMap).toList();
+  }
+
+  Future<void> pollVote(String optionId) async {
+    await _c.rpc('connect_poll_vote', params: {'p_option': optionId});
+  }
+
+  Future<List<Post>> trending() async {
+    final res = await _c.rpc('connect_trending', params: {'p_limit': 5});
+    return _rows(res).map(Post.fromMap).toList();
   }
 
   Future<void> deletePost(String id) async {
@@ -137,6 +172,15 @@ final feedProvider =
   (ref, q) =>
       ref.watch(communityRepositoryProvider).feed(q.communityId, q.search),
 );
+
+final pollProvider = FutureProvider.autoDispose.family<List<PollOption>, String>(
+  (ref, postId) => ref.watch(communityRepositoryProvider).poll(postId),
+);
+
+final trendingProvider = FutureProvider.autoDispose<List<Post>>((ref) {
+  if (ref.watch(currentUserIdProvider) == null) return <Post>[];
+  return ref.watch(communityRepositoryProvider).trending();
+});
 
 final postProvider = FutureProvider.autoDispose.family<Post?, String>(
   (ref, id) => ref.watch(communityRepositoryProvider).post(id),

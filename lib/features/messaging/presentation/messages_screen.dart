@@ -7,6 +7,7 @@ import '../../../core/utils/errors.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../data/messaging_models.dart';
 import '../data/messaging_repository.dart';
 
@@ -123,19 +124,13 @@ class _ConversationTile extends StatelessWidget {
     return ListTile(
       onTap: () => context.push('/chat/${item.id}'),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: CircleAvatar(
-        radius: 26,
-        backgroundColor: AppColors.surfaceGreen,
-        child: item.isGroup
-            ? const Icon(Icons.groups_rounded, color: AppColors.primary)
-            : Text(
-                item.title.isEmpty ? '?' : item.title[0].toUpperCase(),
-                style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                    color: AppColors.primaryDark),
-              ),
-      ),
+      leading: item.isGroup
+          ? const CircleAvatar(
+              radius: 26,
+              backgroundColor: AppColors.surfaceGreen,
+              child: Icon(Icons.groups_rounded, color: AppColors.primary),
+            )
+          : UserAvatar(name: item.title, path: item.otherAvatar, radius: 26),
       title: Text(item.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
