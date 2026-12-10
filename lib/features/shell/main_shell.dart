@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../auth/data/auth_repository.dart';
 import '../messaging/data/messaging_repository.dart';
+import '../push/push_service.dart';
 import '../profile/data/profile_repository.dart';
 import '../profile/data/student_profile.dart';
 
@@ -32,6 +33,7 @@ class MainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(realtimeProvider); // live messages and notifications
+    ref.watch(pushServiceProvider); // phone notifications (when configured)
     // A suspended student is signed out as soon as the app notices.
     ref.listen<AsyncValue<StudentProfile?>>(profileProvider, (prev, next) {
       final p = next.valueOrNull;

@@ -4,6 +4,9 @@ class Env {
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
+  /// true only when the build included Firebase's google-services.json
+  static const pushEnabled = bool.fromEnvironment('PUSH_ENABLED');
+
   static bool get isConfigured =>
       supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 }

@@ -9,6 +9,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,11 +40,23 @@ jobs:
             cp -r /tmp/scaffold/android ./android
           fi
 
-      - name: Prepare Android manifest (internet permission, app name)
+      - name: Prepare Android project (permissions, name, minimum version)
         run: |
           M=android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.INTERNET' "$M" || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$M"
+          grep -q 'android.permission.POST_NOTIFICATIONS' "$M" || sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$M"
           sed -i 's|android:label="connect"|android:label="CONNECT"|' "$M"
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts || true
+
+      - name: Enable Firebase push (only if the secret exists)
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            python3 tools/patch_android.py
+            echo "Push notifications enabled"
+          else
+            echo "No GOOGLE_SERVICES_JSON secret: building without push notifications"
+          fi
 
       - run: flutter pub get
 
@@ -57,11 +71,13 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          PUSH_ENABLED: ${{ secrets.GOOGLE_SERVICES_JSON != '' && 'true' || 'false' }}
         run: |
           for i in 1 2 3; do
             flutter build apk --release --split-per-abi \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" && exit 0
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+              --dart-define=PUSH_ENABLED="$PUSH_ENABLED" && exit 0
             echo "Attempt $i failed. Waiting before retrying..."
             sleep $((i * 60))
           done

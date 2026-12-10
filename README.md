@@ -40,6 +40,18 @@ Install `app-arm64-v8a-release.apk` on most phones.
 Supabase dashboard, Authentication, Email Templates, "Reset Password": make the message show the code, for example
 `Your CONNECT password reset code is: {{ .Token }}`. The app asks students to type that code.
 
+## Phone push notifications (optional)
+1. Firebase console: create a free project, add an Android app with package name `com.zetrasystems.connect`,
+   download `google-services.json`.
+2. GitHub secret `GOOGLE_SERVICES_JSON` = the whole file:
+   `gh secret set GOOGLE_SERVICES_JSON -R zetrasystemsq8-beep/Connect- < ~/storage/downloads/google-services.json`
+3. Firebase project settings, Service accounts, Generate new private key. Put that JSON in a Supabase
+   Edge Function secret named `FCM_SERVICE_ACCOUNT`, add secret `WEBHOOK_SECRET` (any long random text).
+4. Deploy `supabase/functions/send-push/index.ts` as a function named `send-push` (turn off "Verify JWT").
+5. Supabase, Database, Webhooks: new webhook on table `connect_notifications`, event Insert, call the
+   `send-push` function, add header `x-webhook-secret` with the same value.
+6. Reminders: run the schedule step from the SQL instructions (pg_cron, every 5 minutes).
+
 ## Known limits
 - Grade scale is the Nigerian 5-point scale (see `Grading` in academics_models.dart).
 - No reminders or phone push notifications yet (in-app notifications only; push needs Firebase setup).

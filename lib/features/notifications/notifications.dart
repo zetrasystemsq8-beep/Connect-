@@ -39,6 +39,10 @@ class AppNotification {
         return Icons.campaign_outlined;
       case 'material':
         return Icons.folder_copy_outlined;
+      case 'reminder':
+        return Icons.alarm_rounded;
+      case 'election':
+        return Icons.how_to_vote_outlined;
       default:
         return Icons.notifications_none_rounded;
     }

@@ -15,6 +15,7 @@ class UserSettings {
     this.announcements = true,
     this.elections = true,
     this.uploads = true,
+    this.reminders = true,
   });
 
   final bool searchable;
@@ -23,6 +24,7 @@ class UserSettings {
   final bool announcements;
   final bool elections;
   final bool uploads;
+  final bool reminders;
 
   UserSettings copyWith({
     bool? searchable,
@@ -31,6 +33,7 @@ class UserSettings {
     bool? announcements,
     bool? elections,
     bool? uploads,
+    bool? reminders,
   }) =>
       UserSettings(
         searchable: searchable ?? this.searchable,
@@ -39,6 +42,7 @@ class UserSettings {
         announcements: announcements ?? this.announcements,
         elections: elections ?? this.elections,
         uploads: uploads ?? this.uploads,
+        reminders: reminders ?? this.reminders,
       );
 
   factory UserSettings.fromMap(Map<String, dynamic> m) => UserSettings(
@@ -48,6 +52,7 @@ class UserSettings {
         announcements: (m['notif_announcements'] as bool?) ?? true,
         elections: (m['notif_elections'] as bool?) ?? true,
         uploads: (m['notif_uploads'] as bool?) ?? true,
+        reminders: (m['notif_reminders'] as bool?) ?? true,
       );
 }
 
@@ -70,6 +75,7 @@ class SettingsRepository {
       'p_announcements': s.announcements,
       'p_elections': s.elections,
       'p_uploads': s.uploads,
+      'p_reminders': s.reminders,
     });
   }
 }
@@ -142,6 +148,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 s.announcements, (v) => _change(s.copyWith(announcements: v))),
             sw('Elections', 'Election updates for elections you are registered in.',
                 s.elections, (v) => _change(s.copyWith(elections: v))),
+            sw('Reminders', 'A nudge before your classes and when assignment deadlines are close.',
+                s.reminders, (v) => _change(s.copyWith(reminders: v))),
             sw('Upload reviews', 'When your uploaded materials are approved or rejected.',
                 s.uploads, (v) => _change(s.copyWith(uploads: v))),
             const Padding(

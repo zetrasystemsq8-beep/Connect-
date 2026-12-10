@@ -13,7 +13,9 @@ import '../../elections/elections_repository.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../core/widgets/phase_badge.dart';
 import '../../../core/widgets/section_header.dart';
+import '../../../core/providers/supabase_providers.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../push/push_service.dart';
 import '../data/profile_repository.dart';
 import '../data/student_profile.dart';
 
@@ -66,7 +68,10 @@ class _ProfileBody extends ConsumerWidget {
         ],
       ),
     );
-    if (ok == true) await ref.read(authRepositoryProvider).signOut();
+    if (ok == true) {
+      await unregisterPush(ref.read(supabaseClientProvider));
+      await ref.read(authRepositoryProvider).signOut();
+    }
   }
 
   @override
