@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#008751</color>
+    <color name="connect_green">#008751</color>
+    <color name="connect_splash_bg">#00623B</color>
+</resources>

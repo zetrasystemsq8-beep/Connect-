@@ -46,10 +46,10 @@ Supabase dashboard, Authentication, Email Templates, "Reset Password": make the 
 2. GitHub secret `GOOGLE_SERVICES_JSON` = the whole file:
    `gh secret set GOOGLE_SERVICES_JSON -R zetrasystemsq8-beep/Connect- < ~/storage/downloads/google-services.json`
 3. Firebase project settings, Service accounts, Generate new private key. Put that JSON in a Supabase
-   Edge Function secret named `FCM_SERVICE_ACCOUNT`, add secret `WEBHOOK_SECRET` (any long random text).
-4. Deploy `supabase/functions/send-push/index.ts` as a function named `send-push` (turn off "Verify JWT").
+   Edge Function secret named `CONNECT_FCM_SERVICE_ACCOUNT`, add secret `CONNECT_WEBHOOK_SECRET` (any long random text).
+4. Deploy `supabase/functions/connect-send-push/index.ts` as a function named `connect-send-push` (turn off "Verify JWT").
 5. Supabase, Database, Webhooks: new webhook on table `connect_notifications`, event Insert, call the
-   `send-push` function, add header `x-webhook-secret` with the same value.
+   `connect-send-push` function, add header `x-webhook-secret` with the same value.
 6. Reminders: run the schedule step from the SQL instructions (pg_cron, every 5 minutes).
 
 ## Known limits

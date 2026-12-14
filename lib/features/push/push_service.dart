@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/env.dart';
+import '../../core/providers/messenger_provider.dart';
 import '../../core/providers/supabase_providers.dart';
 import '../../core/router/app_router.dart';
 import '../auth/data/auth_repository.dart';
@@ -35,6 +36,18 @@ final pushServiceProvider = Provider<void>((ref) {
     }
   }
 
+  void showBanner(RemoteMessage m) {
+    if (disposed) return;
+    final n = m.notification;
+    if (n == null) return;
+    ref.read(messengerKeyProvider).currentState?.showSnackBar(
+          SnackBar(
+            content: Text([if (n.title != null) n.title!, if (n.body != null) n.body!].join(': ')),
+            action: SnackBarAction(label: 'Open', onPressed: () => open(m)),
+          ),
+        );
+  }
+
   () async {
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
@@ -46,6 +59,7 @@ final pushServiceProvider = Provider<void>((ref) {
       if (disposed) return;
       subs.add(fm.onTokenRefresh.listen(register));
       subs.add(FirebaseMessaging.onMessageOpenedApp.listen(open));
+      subs.add(FirebaseMessaging.onMessage.listen(showBanner));
       final initial = await fm.getInitialMessage();
       if (initial != null) open(initial);
     } catch (_) {}

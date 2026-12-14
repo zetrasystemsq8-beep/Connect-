@@ -6,6 +6,7 @@ import '../../core/providers/supabase_providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/errors.dart';
 import '../../core/widgets/error_state.dart';
+import '../push/push_diagnostics.dart';
 
 class UserSettings {
   const UserSettings({
@@ -159,6 +160,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
               ),
             ),
+            const PushDiagnostics(),
           ]);
         },
       ),

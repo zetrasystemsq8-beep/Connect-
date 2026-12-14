@@ -48,6 +48,9 @@ jobs:
           sed -i 's|android:label="connect"|android:label="CONNECT"|' "$M"
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts || true
 
+      - name: Apply CONNECT branding (icon, splash, notification icon)
+        run: python3 tools/apply_branding.py
+
       - name: Enable Firebase push (only if the secret exists)
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
