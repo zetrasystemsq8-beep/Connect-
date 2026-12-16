@@ -52,6 +52,15 @@ Supabase dashboard, Authentication, Email Templates, "Reset Password": make the 
    `connect-send-push` function, add header `x-webhook-secret` with the same value.
 6. Reminders: run the schedule step from the SQL instructions (pg_cron, every 5 minutes).
 
+## Release signing (one time)
+Create one permanent key and store it as GitHub secrets (`CONNECT_KEYSTORE_BASE64`,
+`CONNECT_KEYSTORE_PASSWORD`, `CONNECT_KEY_ALIAS`). Never lose the key file: without it, installed
+apps cannot be updated. The build then signs every APK with it and prints the certificate.
+
+## App updates
+`connect_app_config` (Super Admin only) controls latest version, minimum version, grace period,
+forced update and maintenance mode. Build and version numbers come from GitHub Actions.
+
 ## Known limits
 - Grade scale is the Nigerian 5-point scale (see `Grading` in academics_models.dart).
 - No reminders or phone push notifications yet (in-app notifications only; push needs Firebase setup).

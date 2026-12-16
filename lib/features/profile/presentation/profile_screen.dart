@@ -14,6 +14,7 @@ import '../../../core/widgets/user_avatar.dart';
 import '../../../core/widgets/phase_badge.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/providers/supabase_providers.dart';
+import '../../../core/config/env.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../push/push_service.dart';
 import '../data/profile_repository.dart';
@@ -222,6 +223,11 @@ class _ProfileBody extends ConsumerWidget {
           label: 'Log out',
           color: AppColors.error,
           onPressed: () => _confirmLogout(context, ref),
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: Text('CONNECT ${Env.appVersion} (build ${Env.appBuild})',
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         ),
       ],
     );

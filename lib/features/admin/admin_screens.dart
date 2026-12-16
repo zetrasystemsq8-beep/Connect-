@@ -100,6 +100,15 @@ class AdminDashboardScreen extends ConsumerWidget {
               onTap: () => context.push('/explore/elections/committees'),
             ),
             const SizedBox(height: 10),
+            if (ref.watch(isSuperAdminProvider)) ...[
+              NavTile(
+                icon: Icons.system_update_rounded,
+                title: 'App versions and updates',
+                subtitle: 'Releases, grace period, forced updates',
+                onTap: () => context.push('/profile/admin/app'),
+              ),
+              const SizedBox(height: 10),
+            ],
             NavTile(
               icon: Icons.history_rounded,
               title: 'Admin activity log',

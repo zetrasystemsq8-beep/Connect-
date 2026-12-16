@@ -61,6 +61,32 @@ jobs:
             echo "No GOOGLE_SERVICES_JSON secret: building without push notifications"
           fi
 
+      - name: Set up permanent release signing (only if the secrets exist)
+        env:
+          KS_B64: ${{ secrets.CONNECT_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.CONNECT_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.CONNECT_KEY_ALIAS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            printf '%s' "$KS_B64" | base64 -d > android/connect-release.p12
+            {
+              echo "storePassword=$KS_PASS"
+              echo "keyPassword=$KS_PASS"
+              echo "keyAlias=${KS_ALIAS:-connect}"
+              echo "storeFile=$GITHUB_WORKSPACE/android/connect-release.p12"
+            } > android/key.properties
+            python3 tools/patch_signing.py
+          else
+            echo "No keystore secrets: the APK will be debug-signed. Do not distribute it."
+          fi
+
+      - name: Read app version
+        id: ver
+        run: |
+          V=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+          echo "App version $V, build ${{ github.run_number }}"
+
       - run: flutter pub get
 
       - name: Analyze (errors fail the build)
@@ -75,16 +101,34 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           PUSH_ENABLED: ${{ secrets.GOOGLE_SERVICES_JSON != '' && 'true' || 'false' }}
+          APP_VERSION: ${{ steps.ver.outputs.name }}
+          APP_BUILD: ${{ github.run_number }}
         run: |
           for i in 1 2 3; do
             flutter build apk --release --split-per-abi \
+              --build-name="$APP_VERSION" --build-number="$APP_BUILD" \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-              --dart-define=PUSH_ENABLED="$PUSH_ENABLED" && exit 0
+              --dart-define=PUSH_ENABLED="$PUSH_ENABLED" \
+              --dart-define=APP_VERSION="$APP_VERSION" \
+              --dart-define=APP_BUILD="$APP_BUILD" && exit 0
             echo "Attempt $i failed. Waiting before retrying..."
             sleep $((i * 60))
           done
           exit 1
+
+      - name: Show and check the APK signature
+        env:
+          HAVE_KEYSTORE: ${{ secrets.CONNECT_KEYSTORE_BASE64 != '' && 'yes' || 'no' }}
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for f in build/app/outputs/flutter-apk/*-release.apk; do
+            echo "== $f"
+            "$APKSIGNER" verify --print-certs "$f" | head -4
+            if [ "$HAVE_KEYSTORE" = "yes" ] && "$APKSIGNER" verify --print-certs "$f" | grep -qi "Android Debug"; then
+              echo "ERROR: the APK is still signed with the debug key"; exit 1
+            fi
+          done
 
       - uses: actions/upload-artifact@v4
         with:

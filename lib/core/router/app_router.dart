@@ -14,6 +14,8 @@ import '../../features/academics/presentation/timetable_screen.dart';
 import '../../features/academics/presentation/upload_screen.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/admin/admin_screens.dart';
+import '../../features/admin/app_version_admin.dart';
+import '../../features/updates/update_gate.dart';
 import '../../features/announcements/announcements.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
@@ -87,6 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/forgot', builder: (_, __) => const ForgotPasswordScreen()),
+      GoRoute(path: '/update', builder: (_, __) => const UpdateRouteScreen()),
       GoRoute(
         path: '/chat/:id',
         builder: (_, s) => ChatScreen(conversationId: s.pathParameters['id']!),
@@ -406,6 +409,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     GoRoute(path: 'students', builder: (_, __) => const AdminStudentsScreen()),
                     GoRoute(path: 'lists', builder: (_, __) => const AdminListsScreen()),
                     GoRoute(path: 'log', builder: (_, __) => const AdminLogScreen()),
+                    GoRoute(path: 'app', builder: (_, __) => const AppVersionAdminScreen()),
                   ],
                 ),
               ],

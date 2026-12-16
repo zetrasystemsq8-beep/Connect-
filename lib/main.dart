@@ -17,6 +17,10 @@ Future<void> main() async {
   await Supabase.initialize(
     url: Env.supabaseUrl,
     anonKey: Env.supabaseAnonKey,
+    headers: {
+      'x-connect-build': '${Env.appBuild}',
+      'x-connect-version': Env.appVersion,
+    },
   );
   runApp(const ProviderScope(child: ConnectApp()));
 }
