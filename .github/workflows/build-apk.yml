@@ -51,15 +51,13 @@ jobs:
       - name: Apply CONNECT branding (icon, splash, notification icon)
         run: python3 tools/apply_branding.py
 
-      - name: Enable Firebase push (only if the secret exists)
-        run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-            python3 tools/patch_android.py
-            echo "Push notifications enabled"
-          else
-            echo "No GOOGLE_SERVICES_JSON secret: building without push notifications"
-          fi
+      - name: Check the Firebase file matches this app
+        id: push
+        run: python3 tools/check_google_services.py
+
+      - name: Enable Firebase push in the Android build
+        if: steps.push.outputs.enabled == 'true'
+        run: python3 tools/patch_android.py
 
       - name: Set up permanent release signing (only if the secrets exist)
         env:
@@ -100,7 +98,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          PUSH_ENABLED: ${{ secrets.GOOGLE_SERVICES_JSON != '' && 'true' || 'false' }}
+          PUSH_ENABLED: ${{ steps.push.outputs.enabled == 'true' && 'true' || 'false' }}
           APP_VERSION: ${{ steps.ver.outputs.name }}
           APP_BUILD: ${{ github.run_number }}
         run: |

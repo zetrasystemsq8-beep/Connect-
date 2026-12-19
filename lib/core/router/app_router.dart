@@ -14,6 +14,7 @@ import '../../features/academics/presentation/timetable_screen.dart';
 import '../../features/academics/presentation/upload_screen.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/admin/admin_screens.dart';
+import '../../features/admin/admin_platform.dart';
 import '../../features/admin/app_version_admin.dart';
 import '../../features/updates/update_gate.dart';
 import '../../features/announcements/announcements.dart';
@@ -410,6 +411,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                     GoRoute(path: 'lists', builder: (_, __) => const AdminListsScreen()),
                     GoRoute(path: 'log', builder: (_, __) => const AdminLogScreen()),
                     GoRoute(path: 'app', builder: (_, __) => const AppVersionAdminScreen()),
+                    GoRoute(path: 'analytics', builder: (_, __) => const AnalyticsScreen()),
+                    GoRoute(path: 'campaigns', builder: (_, __) => const CampaignsScreen()),
+                    GoRoute(path: 'settings', builder: (_, __) => const PlatformSettingsScreen()),
                   ],
                 ),
               ],
