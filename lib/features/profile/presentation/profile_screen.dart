@@ -191,6 +191,13 @@ class _ProfileBody extends ConsumerWidget {
             icon: Icons.forum_outlined,
             title: 'Community activity',
             phase: 'Coming soon'),
+        const SizedBox(height: 10),
+        NavTile(
+          icon: Icons.verified_user_outlined,
+          title: 'Verify my student status',
+          subtitle: 'Needed for Campus Star',
+          onTap: () => context.push('/profile/verification'),
+        ),
         if (ref.watch(isModeratorProvider)) ...[
           const SizedBox(height: 10),
           NavTile(

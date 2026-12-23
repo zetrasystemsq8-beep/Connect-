@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../businesses/businesses_entry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -84,6 +85,36 @@ class AdminDashboardScreen extends ConsumerWidget {
               title: 'Announcements',
               subtitle: 'Publish official announcements',
               onTap: () => context.push('/home/announcements'),
+            ),
+            const SizedBox(height: 10),
+            NavTile(
+              icon: Icons.star_rounded,
+              title: 'Campus Star',
+              subtitle: 'Weekly contest, prize, winner',
+              onTap: () => context.push('/profile/admin/campus-star'),
+            ),
+            const SizedBox(height: 10),
+            NavTile(
+              icon: Icons.verified_user_outlined,
+              title: 'Student verification',
+              subtitle: 'Review ID photos and ages',
+              onTap: () => context.push('/profile/admin/verifications'),
+            ),
+            const SizedBox(height: 10),
+            if (ref.watch(isSuperAdminProvider)) ...[
+              NavTile(
+                icon: Icons.privacy_tip_outlined,
+                title: 'Privacy requests',
+                subtitle: 'Consent withdrawals and deletions',
+                onTap: () => context.push('/profile/admin/privacy'),
+              ),
+              const SizedBox(height: 10),
+            ],
+            NavTile(
+              icon: Icons.storefront_rounded,
+              title: 'Businesses and ads',
+              subtitle: 'Approvals, verification, payments, campaigns',
+              onTap: () => openBizAdmin(context),
             ),
             const SizedBox(height: 10),
             NavTile(

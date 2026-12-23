@@ -9,6 +9,8 @@ import '../../core/widgets/phase_badge.dart';
 import '../../core/widgets/section_header.dart';
 import '../academics/data/academics_models.dart';
 import '../announcements/announcements.dart';
+import '../advertising/advertising.dart';
+import '../campus_star/star_hub.dart';
 import '../updates/update_gate.dart';
 import '../events/events_data.dart';
 import '../events/events_screens.dart';
@@ -63,7 +65,10 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: 16),
+                    const StarWinnerBanner(),
+                    const StarLaunchHost(),
                     const UpdateCard(),
+                    const HomeAdBanner(),
                     const _AnnouncementsSection(),
                     const _CgpaCard(),
                     const SizedBox(height: 24),

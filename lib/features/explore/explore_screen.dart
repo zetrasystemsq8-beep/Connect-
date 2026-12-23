@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../businesses/businesses_entry.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -17,6 +18,9 @@ class ExploreScreen extends StatelessWidget {
       _Tile(Icons.support_agent_rounded, 'Student Services', 'Campus contacts and help', '/explore/services'),
       _Tile(Icons.search_rounded, 'Lost and Found', 'Report or find lost items', '/explore/lost-found'),
       _Tile(Icons.groups_2_rounded, 'Student Clubs', 'Join clubs and societies', '/explore/clubs'),
+      _Tile(Icons.star_rounded, 'Campus Star', 'Weekly student spotlight and vote', '/explore/campus-star'),
+      _Tile(Icons.emoji_events_rounded, 'Hall of Fame', 'Past Campus Star winners', '/explore/hall'),
+      _Tile(Icons.store_mall_directory_rounded, 'Businesses', 'Student businesses and services', 'app:businesses'),
       _Tile(Icons.how_to_vote_rounded, 'Elections', 'Vote, apply and see results', '/explore/elections'),
       _Tile(Icons.account_balance_rounded, 'Governance', 'Your elected representatives', '/explore/governance'),
     ];
@@ -57,7 +61,8 @@ class _TileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      onTap: () => context.push(tile.route),
+      onTap: () => tile.route == 'app:businesses' ? openBusinesses(context) : context.push(tile.route),
+      //       onTap: () => context.push(tile.route),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

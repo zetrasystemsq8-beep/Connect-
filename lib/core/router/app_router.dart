@@ -14,6 +14,9 @@ import '../../features/academics/presentation/timetable_screen.dart';
 import '../../features/academics/presentation/upload_screen.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/admin/admin_screens.dart';
+import '../../features/campus_star/star_admin.dart';
+import '../../features/campus_star/star_hub.dart';
+import '../../features/campus_star/verification_screens.dart';
 import '../../features/admin/admin_platform.dart';
 import '../../features/admin/app_version_admin.dart';
 import '../../features/updates/update_gate.dart';
@@ -361,6 +364,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ],
                 ),
                 GoRoute(
+                  path: 'campus-star',
+                  builder: (_, __) => const StarHubScreen(),
+                  routes: [
+                    GoRoute(path: 'apply', builder: (_, __) => const StarApplyScreen()),
+                  ],
+                ),
+                GoRoute(
+                  path: 'hall',
+                  builder: (_, __) => const HallListScreen(),
+                  routes: [
+                    GoRoute(path: ':id', builder: (_, s) => HallDetailScreen(id: s.pathParameters['id']!)),
+                  ],
+                ),
+                GoRoute(
                   path: 'governance',
                   builder: (_, __) => const RepresentativesScreen(),
                   routes: [
@@ -396,6 +413,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   builder: (_, __) => const EditProfileScreen(),
                 ),
                 GoRoute(
+                  path: 'verification',
+                  builder: (_, __) => const VerificationScreen(),
+                ),
+                GoRoute(
                   path: 'moderation',
                   builder: (_, __) => const ModerationScreen(),
                 ),
@@ -414,6 +435,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                     GoRoute(path: 'analytics', builder: (_, __) => const AnalyticsScreen()),
                     GoRoute(path: 'campaigns', builder: (_, __) => const CampaignsScreen()),
                     GoRoute(path: 'settings', builder: (_, __) => const PlatformSettingsScreen()),
+                    GoRoute(
+                      path: 'campus-star',
+                      builder: (_, __) => const StarAdminScreen(),
+                      routes: [
+                        GoRoute(path: 'form', builder: (_, s) => StarCycleFormScreen(existing: s.extra as Map<String, dynamic>?)),
+                        GoRoute(path: 'cycle/:id', builder: (_, s) => StarCycleAdminScreen(cycleId: s.pathParameters['id']!)),
+                        GoRoute(path: 'winner/:id', builder: (_, s) => WinnerPrepScreen(cycleId: s.pathParameters['id']!)),
+                        GoRoute(path: 'audit', builder: (_, s) => StarAuditScreen(cycleId: s.uri.queryParameters['cycle'])),
+                      ],
+                    ),
+                    GoRoute(path: 'verifications', builder: (_, __) => const VerificationQueueScreen()),
+                    GoRoute(path: 'privacy', builder: (_, __) => const PrivacyQueueScreen()),
                   ],
                 ),
               ],
