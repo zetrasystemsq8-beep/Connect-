@@ -16,12 +16,13 @@ class UserAvatar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
-    final fallback = CircleAvatar(
-      radius: radius,
-      backgroundColor: AppColors.primary,
+    final fallback = Container(
+      width: radius * 2,
+      height: radius * 2,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.heroGradient),
       child: Text(initial,
-          style: TextStyle(
-              color: Colors.white, fontWeight: FontWeight.w800, fontSize: radius * 0.8)),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: radius * 0.85)),
     );
     if (path == null || path!.isEmpty) return fallback;
     final url = ref.read(supabaseClientProvider).storage.from(avatarsBucket).getPublicUrl(path!);

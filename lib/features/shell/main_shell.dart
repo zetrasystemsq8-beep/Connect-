@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -49,18 +50,15 @@ class MainShell extends ConsumerWidget {
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: [
-            BoxShadow(
-              color: Color(0x1A101828),
-              blurRadius: 16,
-              offset: Offset(0, -4),
-            ),
+            BoxShadow(color: Color(0x1F101828), blurRadius: 24, offset: Offset(0, -6)),
           ],
         ),
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 64,
+            height: 68,
             child: Row(
               children: [
                 for (var i = 0; i < _items.length; i++)
@@ -68,10 +66,10 @@ class MainShell extends ConsumerWidget {
                     child: _NavButton(
                       item: _items[i],
                       selected: i == shell.currentIndex,
-                      onTap: () => shell.goBranch(
-                        i,
-                        initialLocation: i == shell.currentIndex,
-                      ),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        shell.goBranch(i, initialLocation: i == shell.currentIndex);
+                      },
                     ),
                   ),
               ],
@@ -96,35 +94,35 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textSecondary;
+    final color = selected ? AppColors.primaryDark : AppColors.textSecondary;
     return Semantics(
       button: true,
       selected: selected,
       label: item.label,
       child: InkWell(
         onTap: onTap,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(selected ? item.selectedIcon : item.icon,
-                size: 26, color: color),
-            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.symmetric(horizontal: selected ? 20 : 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: selected ? AppColors.surfaceGreen : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Icon(selected ? item.selectedIcon : item.icon, size: 24, color: selected ? AppColors.primary : color),
+            ),
+            const SizedBox(height: 3),
             Text(
               item.label,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
                 color: color,
-              ),
-            ),
-            const SizedBox(height: 4),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: 3,
-              width: selected ? 28 : 0,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(2),
               ),
             ),
           ],

@@ -18,18 +18,13 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(AppRadius.card);
     return Container(
       decoration: BoxDecoration(
         color: color,
         borderRadius: radius,
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadow,
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: const Color(0x99E4E7EC)),
+        boxShadow: AppShadows.soft,
       ),
       child: Material(
         color: Colors.transparent,
@@ -37,6 +32,8 @@ class AppCard extends StatelessWidget {
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
+          splashColor: AppColors.primary.withOpacity(0.07),
+          highlightColor: AppColors.primary.withOpacity(0.04),
           child: Padding(padding: padding, child: child),
         ),
       ),

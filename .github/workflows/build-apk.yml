@@ -51,6 +51,9 @@ jobs:
       - name: Apply CONNECT branding (icon, splash, notification icon)
         run: python3 tools/apply_branding.py
 
+      - name: Pop-up notification channel (heads-up alerts)
+        run: python3 tools/apply_notification_channel.py
+
       - name: Check the Firebase file matches this app
         id: push
         run: python3 tools/check_google_services.py
