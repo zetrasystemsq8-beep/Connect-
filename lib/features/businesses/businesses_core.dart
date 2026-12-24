@@ -28,6 +28,15 @@ class BizTheme {
   static const double radius = 16;
   static const double pad = 16;
 
+  static const LinearGradient hero = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [primaryDark, primary],
+  );
+  static const List<BoxShadow> shadow = [
+    BoxShadow(color: Color(0x12000000), blurRadius: 16, offset: Offset(0, 6)),
+  ];
+
   static const TextStyle h1 = TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ink, height: 1.2);
   static const TextStyle h2 = TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: ink, height: 1.25);
   static const TextStyle body = TextStyle(fontSize: 14, color: ink, height: 1.4);
@@ -304,6 +313,108 @@ Future<BizFile?> pickEvidence(BuildContext context) async {
   final n = x.name.toLowerCase();
   final ext = n.endsWith('.png') ? 'png' : (n.endsWith('.webp') ? 'webp' : 'jpg');
   return BizFile(name: x.name, bytes: await x.readAsBytes(), ext: ext);
+}
+
+IconData bizCategoryIcon(String name) {
+  final n = name.toLowerCase();
+  if (n.contains('food') || n.contains('drink')) return Icons.restaurant_rounded;
+  if (n.contains('fashion') || n.contains('cloth')) return Icons.checkroom_rounded;
+  if (n.contains('beauty') || n.contains('care')) return Icons.spa_rounded;
+  if (n.contains('tech') || n.contains('gadget')) return Icons.devices_rounded;
+  if (n.contains('print') || n.contains('station')) return Icons.print_rounded;
+  if (n.contains('tutor') || n.contains('educ')) return Icons.school_rounded;
+  if (n.contains('accommod') || n.contains('hostel') || n.contains('apartment')) return Icons.apartment_rounded;
+  if (n.contains('service')) return Icons.handyman_rounded;
+  return Icons.category_rounded;
+}
+
+// ───────────────────────── SKELETON LOADING ─────────────────────────
+
+/// Light shimmer used for skeleton screens (one controller, no dependencies).
+class BizShimmer extends StatefulWidget {
+  const BizShimmer({super.key, required this.child});
+  final Widget child;
+  @override
+  State<BizShimmer> createState() => _BizShimmerState();
+}
+
+class _BizShimmerState extends State<BizShimmer> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (context, child) => ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (rect) => LinearGradient(
+            begin: Alignment(-1.6 + 3.2 * _c.value, 0),
+            end: Alignment(-0.6 + 3.2 * _c.value, 0),
+            colors: const [Color(0xFFE2EEE7), Color(0xFFF5FAF7), Color(0xFFE2EEE7)],
+            stops: const [0.0, 0.5, 1.0],
+          ).createShader(rect),
+          child: child,
+        ),
+      );
+}
+
+class BizBone extends StatelessWidget {
+  const BizBone({super.key, this.width, required this.height, this.radius = 10});
+  final double? width;
+  final double height;
+  final double radius;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: width ?? double.infinity,
+        height: height,
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(radius)),
+      );
+}
+
+/// Skeleton for list screens. card=true mimics directory cards; card=false mimics admin rows.
+class BizListSkeleton extends StatelessWidget {
+  const BizListSkeleton({super.key, this.count = 3, this.card = true});
+  final int count;
+  final bool card;
+
+  @override
+  Widget build(BuildContext context) => BizShimmer(
+        child: ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          itemCount: count,
+          separatorBuilder: (_, __) => const SizedBox(height: 16),
+          itemBuilder: (_, __) => card
+              ? const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  AspectRatio(aspectRatio: 16 / 10, child: BizBone(height: double.infinity, radius: 18)),
+                  SizedBox(height: 12),
+                  BizBone(width: 200, height: 18),
+                  SizedBox(height: 8),
+                  BizBone(width: 130, height: 13),
+                ])
+              : const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  BizBone(width: 180, height: 18),
+                  SizedBox(height: 10),
+                  BizBone(height: 13),
+                  SizedBox(height: 6),
+                  BizBone(width: 240, height: 13),
+                  SizedBox(height: 14),
+                  Row(children: [
+                    BizBone(width: 92, height: 40, radius: 12),
+                    SizedBox(width: 8),
+                    BizBone(width: 92, height: 40, radius: 12),
+                  ]),
+                ]),
+        ),
+      );
 }
 
 // ───────────────────────── MODELS ─────────────────────────
@@ -645,8 +756,9 @@ final bizRepoProvider = Provider<BizRepo>((ref) => BizRepo(Supabase.instance.cli
 
 /// Loads a future, shows loading / error (with retry) states, and rebuilds on reload.
 class BizAsync<T> extends StatefulWidget {
-  const BizAsync({super.key, required this.load, required this.builder});
+  const BizAsync({super.key, required this.load, required this.builder, this.skeleton});
   final Future<T> Function() load;
+  final Widget? skeleton;
   final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
   @override
   State<BizAsync<T>> createState() => _BizAsyncState<T>();
@@ -674,7 +786,7 @@ class _BizAsyncState<T> extends State<BizAsync<T>> {
     return FutureBuilder<T>(
       future: _f,
       builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) return const BizLoading();
+        if (snap.connectionState != ConnectionState.done) return widget.skeleton ?? const BizLoading();
         if (snap.hasError) return BizErrorState(message: friendlyError(snap.error!), onRetry: _reload);
         return widget.builder(context, snap.data as T, _reload);
       },
@@ -922,7 +1034,7 @@ class _BizImageState extends ConsumerState<BizImage> {
   }
 }
 
-/// Directory card: cover image, name, category, location, verified/featured indicators.
+/// Directory card: cover image with gradient, category chip, verified/featured marks, name and location.
 class BizCard extends StatelessWidget {
   const BizCard({super.key, required this.biz, required this.onTap, this.showStatus = false});
   final BizSummary biz;
@@ -931,69 +1043,106 @@ class BizCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: BizTheme.card,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(BizTheme.radius),
-        side: const BorderSide(color: BizTheme.line),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Stack(children: [
-            AspectRatio(aspectRatio: 16 / 9, child: BizImage(path: biz.cover)),
-            if (biz.featured)
-              const Positioned(
-                left: 10,
-                top: 10,
-                child: BizBadge(label: 'Featured', color: BizTheme.gold, icon: Icons.star_rounded, solid: true),
-              ),
-          ]),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(
-                  child: Text(biz.name, style: BizTheme.h2, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-                if (biz.verified) ...[const SizedBox(width: 6), const VerifiedMark()],
-              ]),
-              const SizedBox(height: 6),
-              Row(children: [
-                if (biz.category.isNotEmpty)
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: BizTheme.surface, borderRadius: BorderRadius.circular(8)),
-                      child: Text(
-                        biz.category,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: BizTheme.primaryDark),
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), boxShadow: BizTheme.shadow),
+      child: Material(
+        color: BizTheme.card,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: BizTheme.line),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Stack(children: [
+              AspectRatio(aspectRatio: 16 / 10, child: BizImage(path: biz.cover)),
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Color(0x73000000)],
+                        stops: [0.55, 1.0],
                       ),
                     ),
                   ),
-                if (biz.location.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  const Icon(Icons.place_outlined, size: 14, color: BizTheme.muted),
-                  const SizedBox(width: 2),
-                  Flexible(
-                    child: Text(biz.location, style: BizTheme.small, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+              if (biz.featured)
+                const Positioned(
+                  left: 10,
+                  top: 10,
+                  child: BizBadge(label: 'Featured', color: BizTheme.gold, icon: Icons.star_rounded, solid: true),
+                ),
+              if (biz.category.isNotEmpty)
+                Positioned(
+                  left: 10,
+                  bottom: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(color: Colors.black.withOpacity(0.42), borderRadius: BorderRadius.circular(20)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(bizCategoryIcon(biz.category), size: 14, color: Colors.white),
+                      const SizedBox(width: 5),
+                      Text(
+                        biz.category,
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white),
+                      ),
+                    ]),
                   ),
+                ),
+              if (biz.verified)
+                Positioned(
+                  right: 10,
+                  bottom: 10,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(7, 5, 10, 5),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.verified_rounded, size: 16, color: BizTheme.primary),
+                      SizedBox(width: 4),
+                      Text(
+                        'Verified',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: BizTheme.primaryDark),
+                      ),
+                    ]),
+                  ),
+                ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                  biz.name,
+                  style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: BizTheme.ink, height: 1.2),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (biz.location.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Row(children: [
+                    const Icon(Icons.place_rounded, size: 15, color: BizTheme.primary),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(biz.location, style: BizTheme.small, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ]),
+                ],
+                if (showStatus) ...[
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    BizStatusChip(biz.status),
+                    if (biz.status == 'approved' && biz.verification != 'none' && !biz.verified)
+                      BizBadge(label: 'Verification: ${statusLabel(biz.verification)}', color: statusColor(biz.verification)),
+                  ]),
                 ],
               ]),
-              if (showStatus) ...[
-                const SizedBox(height: 10),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  BizStatusChip(biz.status),
-                  if (biz.status == 'approved' && biz.verification != 'none')
-                    BizBadge(label: 'Verification: ${statusLabel(biz.verification)}', color: statusColor(biz.verification)),
-                ]),
-              ],
-            ]),
-          ),
-        ]),
+            ),
+          ]),
+        ),
       ),
     );
   }

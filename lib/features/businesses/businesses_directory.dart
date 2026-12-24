@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'businesses_core.dart';
@@ -109,75 +110,128 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
   void _open(BizSummary b) => bizPush<void>(context, BusinessProfileScreen(businessId: b.id));
 
   Widget _header() {
+    final showFeatured = _search.text.trim().isEmpty && _cat == null && _featured.isNotEmpty;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-        child: TextField(
-          controller: _search,
-          textInputAction: TextInputAction.search,
-          decoration: BizTheme.input('Search by business name', icon: Icons.search_rounded).copyWith(
-            suffixIcon: _search.text.isEmpty
-                ? null
-                : IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    onPressed: () {
-                      _search.clear();
+      Container(
+        decoration: const BoxDecoration(
+          gradient: BizTheme.hero,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                IconButton(
+                  tooltip: 'Back',
+                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'My businesses',
+                  icon: const Icon(Icons.storefront_outlined, color: Colors.white),
+                  onPressed: () => bizPush<void>(context, const MyBusinessesScreen()),
+                ),
+              ]),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text(
+                    'ZETRA  ·  CONNECT',
+                    style: TextStyle(fontSize: 11, letterSpacing: 1.8, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF)),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Campus Businesses',
+                    style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: Colors.white, height: 1.15),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Shops, services and talent around you',
+                    style: TextStyle(fontSize: 13.5, color: Color(0xE6FFFFFF)),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _search,
+                    textInputAction: TextInputAction.search,
+                    decoration: BizTheme.input('Search by business name', icon: Icons.search_rounded).copyWith(
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 20),
+                              onPressed: () {
+                                _search.clear();
+                                _reset();
+                              },
+                            ),
+                    ),
+                    onChanged: (_) {
+                      _deb?.cancel();
+                      _deb = Timer(const Duration(milliseconds: 400), _reset);
+                      setState(() {});
+                    },
+                    onSubmitted: (_) {
+                      _deb?.cancel();
                       _reset();
                     },
                   ),
+                ]),
+              ),
+            ]),
           ),
-          onChanged: (_) {
-            _deb?.cancel();
-            _deb = Timer(const Duration(milliseconds: 400), _reset);
-            setState(() {});
-          },
-          onSubmitted: (_) {
-            _deb?.cancel();
-            _reset();
-          },
         ),
       ),
       if (_cats.isNotEmpty)
-        SizedBox(
-          height: 42,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _cats.length + 1,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, i) {
-              final selected = i == 0 ? _cat == null : _cat == _cats[i - 1].id;
-              return ChoiceChip(
-                label: Text(i == 0 ? 'All' : _cats[i - 1].name),
-                selected: selected,
-                showCheckmark: false,
-                selectedColor: BizTheme.primary,
-                backgroundColor: Colors.white,
-                side: BorderSide(color: selected ? BizTheme.primary : BizTheme.line),
-                labelStyle: TextStyle(
-                  color: selected ? Colors.white : BizTheme.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-                onSelected: (_) {
-                  setState(() => _cat = i == 0 ? null : _cats[i - 1].id);
-                  _reset();
-                },
-              );
-            },
+        Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: SizedBox(
+            height: 42,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _cats.length + 1,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final selected = i == 0 ? _cat == null : _cat == _cats[i - 1].id;
+                return ChoiceChip(
+                  avatar: Icon(
+                    i == 0 ? Icons.apps_rounded : bizCategoryIcon(_cats[i - 1].name),
+                    size: 17,
+                    color: selected ? Colors.white : BizTheme.primary,
+                  ),
+                  label: Text(i == 0 ? 'All' : _cats[i - 1].name),
+                  selected: selected,
+                  showCheckmark: false,
+                  selectedColor: BizTheme.primary,
+                  backgroundColor: Colors.white,
+                  side: BorderSide(color: selected ? BizTheme.primary : BizTheme.line),
+                  labelStyle: TextStyle(
+                    color: selected ? Colors.white : BizTheme.ink,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                  onSelected: (_) {
+                    setState(() => _cat = i == 0 ? null : _cats[i - 1].id);
+                    _reset();
+                  },
+                );
+              },
+            ),
           ),
         ),
-      if (_search.text.trim().isEmpty && _cat == null && _featured.isNotEmpty) ...[
+      if (showFeatured) ...[
         const Padding(
-          padding: EdgeInsets.fromLTRB(16, 18, 16, 10),
+          padding: EdgeInsets.fromLTRB(16, 22, 16, 12),
           child: Row(children: [
-            Icon(Icons.star_rounded, size: 19, color: BizTheme.gold),
+            Icon(Icons.star_rounded, size: 20, color: BizTheme.gold),
             SizedBox(width: 6),
             Text('Featured', style: BizTheme.h2),
           ]),
         ),
         SizedBox(
-          height: 178,
+          height: 190,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -187,11 +241,11 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
           ),
         ),
         const Padding(
-          padding: EdgeInsets.fromLTRB(16, 18, 16, 6),
+          padding: EdgeInsets.fromLTRB(16, 22, 16, 8),
           child: Text('All businesses', style: BizTheme.h2),
         ),
       ] else
-        const SizedBox(height: 6),
+        const SizedBox(height: 12),
     ]);
   }
 
@@ -199,7 +253,7 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
   Widget build(BuildContext context) {
     final Widget content;
     if (_loading && _items.isEmpty) {
-      content = const SliverFillRemaining(hasScrollBody: false, child: BizLoading());
+      content = const SliverToBoxAdapter(child: BizListSkeleton());
     } else if (_error != null && _items.isEmpty) {
       content = SliverFillRemaining(
         hasScrollBody: false,
@@ -239,25 +293,22 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: BizTheme.background,
-      appBar: bizAppBar('Businesses', actions: [
-        IconButton(
-          tooltip: 'My businesses',
-          icon: const Icon(Icons.storefront_outlined),
-          onPressed: () => bizPush<void>(context, const MyBusinessesScreen()),
-        ),
-      ]),
-      body: RefreshIndicator(
-        color: BizTheme.primary,
-        onRefresh: () async {
-          _loadMeta();
-          await _reset();
-        },
-        child: CustomScrollView(
-          controller: _scroll,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [SliverToBoxAdapter(child: _header()), content],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: BizTheme.background,
+        body: RefreshIndicator(
+          color: BizTheme.primary,
+          edgeOffset: 90,
+          onRefresh: () async {
+            _loadMeta();
+            await _reset();
+          },
+          child: CustomScrollView(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [SliverToBoxAdapter(child: _header()), content],
+          ),
         ),
       ),
     );
@@ -319,6 +370,80 @@ class BusinessProfileScreen extends ConsumerWidget {
   const BusinessProfileScreen({super.key, required this.businessId});
   final String businessId;
 
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: BizTheme.background,
+        body: Stack(children: [
+          Positioned.fill(
+            child: BizAsync<BizDetail>(
+              load: () => ref.read(bizRepoProvider).get(businessId),
+              skeleton: const _ProfileSkeleton(),
+              builder: (context, d, reload) => _ProfileBody(d: d, reload: reload),
+            ),
+          ),
+          Positioned(left: 12, top: MediaQuery.of(context).padding.top + 8, child: const _RoundBack()),
+        ]),
+      ),
+    );
+  }
+}
+
+class _RoundBack extends StatelessWidget {
+  const _RoundBack();
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.black.withOpacity(0.38),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => Navigator.of(context).maybePop(),
+          child: const Padding(
+            padding: EdgeInsets.all(10),
+            child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
+          ),
+        ),
+      );
+}
+
+class _ProfileSkeleton extends StatelessWidget {
+  const _ProfileSkeleton();
+  @override
+  Widget build(BuildContext context) => BizShimmer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          children: const [
+            BizBone(height: 320, radius: 0),
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, 22, 16, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                BizBone(width: 230, height: 26),
+                SizedBox(height: 12),
+                BizBone(width: 150, height: 16),
+                SizedBox(height: 24),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  BizBone(width: 56, height: 56, radius: 28),
+                  BizBone(width: 56, height: 56, radius: 28),
+                  BizBone(width: 56, height: 56, radius: 28),
+                  BizBone(width: 56, height: 56, radius: 28),
+                ]),
+                SizedBox(height: 26),
+                BizBone(height: 96, radius: 16),
+              ]),
+            ),
+          ],
+        ),
+      );
+}
+
+class _ProfileBody extends StatelessWidget {
+  const _ProfileBody({required this.d, required this.reload});
+  final BizDetail d;
+  final Future<void> Function() reload;
+
   String? _socialUrl(String key, String v) {
     final t = v.trim();
     if (t.isEmpty) return null;
@@ -350,340 +475,510 @@ class BusinessProfileScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _whatsApp(BuildContext context, String text) async {
+    final ok = await bizWhatsApp(d.phone, text: text);
+    if (!ok && context.mounted) bizSnack(context, "Couldn't open WhatsApp", error: true);
+  }
+
+  Future<void> _call(BuildContext context) async {
+    final ok = await bizCall(d.phone);
+    if (!ok && context.mounted) bizSnack(context, "Couldn't start the call", error: true);
+  }
+
+  Future<void> _directions(BuildContext context) async {
+    final u = 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(d.summary.location)}';
+    final ok = await bizOpenUrl(u);
+    if (!ok && context.mounted) bizSnack(context, "Couldn't open maps", error: true);
+  }
+
+  Future<void> _mail(BuildContext context) async {
+    final ok = await bizEmail(d.email!, subject: 'Enquiry from CONNECT');
+    if (!ok && context.mounted) bizSnack(context, "Couldn't open your email app", error: true);
+  }
+
+  Widget _quick(IconData icon, String label, VoidCallback onTap) => Expanded(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: BizTheme.line),
+                  boxShadow: BizTheme.shadow,
+                ),
+                child: Icon(icon, color: BizTheme.primary, size: 24),
+              ),
+              const SizedBox(height: 7),
+              Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: BizTheme.ink)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _infoRow(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 18, color: BizTheme.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: BizTheme.body)),
+        ]),
+      );
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: BizTheme.background,
-      appBar: bizAppBar('Business'),
-      body: BizAsync<BizDetail>(
-        load: () => ref.read(bizRepoProvider).get(businessId),
-        builder: (context, d, reload) => RefreshIndicator(
+  Widget build(BuildContext context) {
+    final s = d.summary;
+    final hasPhone = d.phone.isNotEmpty;
+    final hasEmail = d.email != null && d.email!.isNotEmpty;
+    final hasLocation = s.location.isNotEmpty;
+    final socials = d.social.entries.where((e) => _socialUrl(e.key, e.value) != null).toList();
+
+    return Column(children: [
+      Expanded(
+        child: RefreshIndicator(
           color: BizTheme.primary,
+          edgeOffset: 90,
           onRefresh: reload,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            padding: EdgeInsets.zero,
             children: [
-              if (d.isOwner && d.summary.status != 'approved') ...[
-                BizNotice(
-                  icon: Icons.hourglass_top_rounded,
-                  color: BizTheme.warning,
-                  message: d.summary.status == 'pending'
-                      ? 'Waiting for admin approval. Only you can see this page until it is approved.'
-                      : d.summary.status == 'suspended'
-                          ? 'This business is suspended and hidden from the directory.'
-                          : 'Not public yet (${statusLabel(d.summary.status)}). Open Manage to finish and submit it.',
-                ),
-                const SizedBox(height: 12),
-              ],
-              _Gallery(photos: d.photos),
-              const SizedBox(height: 16),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: Text(d.summary.name, style: BizTheme.h1)),
-                if (d.summary.verified) ...[const SizedBox(width: 8), const VerifiedMark(size: 24)],
-              ]),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 6, children: [
-                if (d.summary.category.isNotEmpty)
-                  BizBadge(label: d.summary.category, color: BizTheme.primaryDark, icon: Icons.category_outlined),
-                if (d.summary.verified)
-                  const BizBadge(label: 'Verified', color: BizTheme.primary, icon: Icons.verified_rounded),
-                if (d.summary.featured)
-                  const BizBadge(label: 'Featured', color: BizTheme.gold, icon: Icons.star_rounded),
-              ]),
-              if (d.isOwner) ...[
-                const SizedBox(height: 14),
-                OutlinedButton.icon(
-                  style: bizOutlined(),
-                  onPressed: () async {
-                    await bizPush<void>(context, BusinessManageScreen(businessId: d.summary.id));
-                    reload();
-                  },
-                  icon: const Icon(Icons.tune_rounded, size: 18),
-                  label: const Text('Manage business'),
-                ),
-              ],
-              if (d.description.isNotEmpty) ...[
-                const BizSectionTitle('About'),
-                BizPanel(child: Text(d.description, style: BizTheme.body)),
-              ],
-              const BizSectionTitle('Contact'),
-              BizPanel(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (d.ownerName.isNotEmpty)
-                    Row(children: [
-                      const Icon(Icons.person_outline_rounded, size: 18, color: BizTheme.muted),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(d.ownerName, style: BizTheme.body)),
-                    ]),
-                  if (d.summary.location.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Row(children: [
-                      const Icon(Icons.place_outlined, size: 18, color: BizTheme.muted),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(d.summary.location, style: BizTheme.body)),
-                    ]),
-                  ],
-                  if (d.phone.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Row(children: [
-                      const Icon(Icons.phone_outlined, size: 18, color: BizTheme.muted),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(d.phone, style: BizTheme.body)),
-                    ]),
-                  ],
-                  const SizedBox(height: 14),
-                  Row(children: [
-                    if (d.phone.isNotEmpty)
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: bizFilled(),
-                          onPressed: () async {
-                            final ok = await bizWhatsApp(
-                              d.phone,
-                              text: 'Hello ${d.summary.name}, I found your business on CONNECT.',
-                            );
-                            if (!ok && context.mounted) bizSnack(context, "Couldn't open WhatsApp", error: true);
-                          },
-                          icon: const Icon(Icons.chat_rounded, size: 18),
-                          label: const Text('WhatsApp'),
-                        ),
-                      ),
-                    if (d.phone.isNotEmpty) const SizedBox(width: 10),
-                    if (d.phone.isNotEmpty)
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: bizOutlined(),
-                          onPressed: () async {
-                            final ok = await bizCall(d.phone);
-                            if (!ok && context.mounted) bizSnack(context, "Couldn't start the call", error: true);
-                          },
-                          icon: const Icon(Icons.call_rounded, size: 18),
-                          label: const Text('Call'),
-                        ),
-                      ),
-                  ]),
-                  if (d.email != null && d.email!.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        style: bizOutlined(),
-                        onPressed: () async {
-                          final ok = await bizEmail(d.email!, subject: 'Enquiry from CONNECT');
-                          if (!ok && context.mounted) bizSnack(context, "Couldn't open your email app", error: true);
-                        },
-                        icon: const Icon(Icons.mail_outline_rounded, size: 18),
-                        label: Text(d.email!, overflow: TextOverflow.ellipsis),
-                      ),
-                    ),
-                  ],
-                  if (d.summary.location.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        style: bizOutlined(),
-                        onPressed: () async {
-                          final u = 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(d.summary.location)}';
-                          final ok = await bizOpenUrl(u);
-                          if (!ok && context.mounted) bizSnack(context, "Couldn't open maps", error: true);
-                        },
-                        icon: const Icon(Icons.map_outlined, size: 18),
-                        label: const Text('View location on map'),
-                      ),
-                    ),
-                  ],
-                  if (d.social.entries.any((e) => _socialUrl(e.key, e.value) != null)) ...[
-                    const SizedBox(height: 14),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final e in d.social.entries)
-                        if (_socialUrl(e.key, e.value) != null)
-                          ActionChip(
-                            avatar: Icon(_socialIcon(e.key), size: 16, color: BizTheme.primaryDark),
-                            label: Text(statusLabel(e.key)),
-                            backgroundColor: BizTheme.surface,
-                            side: BorderSide.none,
-                            onPressed: () async {
-                              final ok = await bizOpenUrl(_socialUrl(e.key, e.value)!);
-                              if (!ok && context.mounted) bizSnack(context, "Couldn't open the link", error: true);
-                            },
-                          ),
-                    ]),
-                  ],
-                ]),
-              ),
-              BizSectionTitle('Products & services', trailing: Text('${d.items.length}', style: BizTheme.small)),
-              if (d.items.isEmpty)
-                const BizPanel(
-                  child: Text('This business has not listed any products or services yet.', style: BizTheme.small),
-                )
-              else
-                for (final it in d.items) _ItemTile(item: it, biz: d),
-              const SizedBox(height: 20),
-              if (!d.isOwner && d.summary.status == 'approved')
-                Center(
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: BizTheme.danger),
-                    onPressed: () => showBizReportSheet(
-                      context,
-                      type: 'business',
-                      targetId: d.summary.id,
-                      title: 'Report this business',
-                    ),
-                    icon: const Icon(Icons.flag_outlined, size: 18),
-                    label: const Text('Report suspicious business'),
+              _HeroGallery(photos: d.photos),
+              Transform.translate(
+                offset: const Offset(0, -26),
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: BizTheme.background,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                   ),
-                ),
-              const SizedBox(height: 4),
-              const Center(
-                child: Text(
-                  'CONNECT does not process payments. Agree prices and payment directly with the business and stay safe.',
-                  style: BizTheme.small,
-                  textAlign: TextAlign.center,
+                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(
+                        child: Text(
+                          s.name,
+                          style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: BizTheme.ink, height: 1.18),
+                        ),
+                      ),
+                      if (s.verified) ...[const SizedBox(width: 8), const Padding(padding: EdgeInsets.only(top: 3), child: VerifiedMark(size: 26))],
+                    ]),
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      if (s.category.isNotEmpty)
+                        BizBadge(label: s.category, color: BizTheme.primaryDark, icon: bizCategoryIcon(s.category)),
+                      if (s.verified) const BizBadge(label: 'Verified', color: BizTheme.primary, icon: Icons.verified_rounded),
+                      if (s.featured) const BizBadge(label: 'Featured', color: BizTheme.gold, icon: Icons.star_rounded),
+                    ]),
+                    if (hasLocation) ...[
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        const Icon(Icons.place_rounded, size: 17, color: BizTheme.primary),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text(s.location, style: BizTheme.body)),
+                      ]),
+                    ],
+                    if (d.isOwner && s.status != 'approved') ...[
+                      const SizedBox(height: 14),
+                      BizNotice(
+                        icon: Icons.hourglass_top_rounded,
+                        color: BizTheme.warning,
+                        message: s.status == 'pending'
+                            ? 'Waiting for admin approval. Only you can see this page until it is approved.'
+                            : s.status == 'suspended'
+                                ? 'This business is suspended and hidden from the directory.'
+                                : 'Not public yet (${statusLabel(s.status)}). Open Manage to finish and submit it.',
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Row(children: [
+                      if (hasPhone) _quick(Icons.call_rounded, 'Call', () => _call(context)),
+                      if (hasPhone)
+                        _quick(Icons.chat_rounded, 'WhatsApp', () => _whatsApp(context, 'Hello ${s.name}, I found your business on CONNECT.')),
+                      if (hasLocation) _quick(Icons.directions_rounded, 'Directions', () => _directions(context)),
+                      if (hasEmail) _quick(Icons.mail_outline_rounded, 'Email', () => _mail(context)),
+                    ]),
+                    if (d.description.isNotEmpty) ...[
+                      const BizSectionTitle('About'),
+                      BizPanel(child: Text(d.description, style: BizTheme.body)),
+                    ],
+                    const SizedBox(height: 14),
+                    BizPanel(
+                      color: s.verified ? BizTheme.surface : Colors.white,
+                      child: Row(children: [
+                        Icon(
+                          s.verified ? Icons.verified_rounded : Icons.shield_outlined,
+                          size: 32,
+                          color: s.verified ? BizTheme.primary : BizTheme.muted,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(s.verified ? 'Verified by CONNECT' : 'Not verified yet', style: BizTheme.h2),
+                            const SizedBox(height: 2),
+                            Text(
+                              s.verified
+                                  ? 'CONNECT admins checked the owner\'s identity and proof that this business operates.'
+                                  : 'This business has not completed verification. Meet in public places and agree prices first.',
+                              style: BizTheme.small,
+                            ),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                    if (d.ownerName.isNotEmpty || hasPhone || socials.isNotEmpty) ...[
+                      const BizSectionTitle('Contact'),
+                      BizPanel(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          if (d.ownerName.isNotEmpty) _infoRow(Icons.person_outline_rounded, d.ownerName),
+                          if (hasPhone) _infoRow(Icons.phone_outlined, d.phone),
+                          if (hasEmail) _infoRow(Icons.mail_outline_rounded, d.email!),
+                          if (socials.isNotEmpty)
+                            Wrap(spacing: 8, runSpacing: 8, children: [
+                              for (final e in socials)
+                                ActionChip(
+                                  avatar: Icon(_socialIcon(e.key), size: 16, color: BizTheme.primaryDark),
+                                  label: Text(statusLabel(e.key)),
+                                  backgroundColor: BizTheme.surface,
+                                  side: BorderSide.none,
+                                  onPressed: () async {
+                                    final ok = await bizOpenUrl(_socialUrl(e.key, e.value)!);
+                                    if (!ok && context.mounted) bizSnack(context, "Couldn't open the link", error: true);
+                                  },
+                                ),
+                            ]),
+                        ]),
+                      ),
+                    ],
+                    BizSectionTitle('Products & services', trailing: Text('${d.items.length}', style: BizTheme.small)),
+                    if (d.items.isEmpty)
+                      const BizPanel(
+                        child: Text('This business has not listed any products or services yet.', style: BizTheme.small),
+                      )
+                    else
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.72,
+                        ),
+                        itemCount: d.items.length,
+                        itemBuilder: (_, i) => _ItemCard(item: d.items[i], onTap: () => _showItem(context, d.items[i])),
+                      ),
+                    const SizedBox(height: 22),
+                    if (!d.isOwner && s.status == 'approved')
+                      Center(
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(foregroundColor: BizTheme.danger),
+                          onPressed: () => showBizReportSheet(
+                            context,
+                            type: 'business',
+                            targetId: s.id,
+                            title: 'Report this business',
+                          ),
+                          icon: const Icon(Icons.flag_outlined, size: 18),
+                          label: const Text('Report suspicious business'),
+                        ),
+                      ),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(8, 4, 8, 28),
+                      child: Text(
+                        'CONNECT does not process payments. Agree prices and payment directly with the business and stay safe.',
+                        style: BizTheme.small,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ]),
                 ),
               ),
             ],
           ),
         ),
       ),
+      if (d.isOwner)
+        _BottomBar(
+          child: FilledButton.icon(
+            style: bizFilled(),
+            onPressed: () async {
+              await bizPush<void>(context, BusinessManageScreen(businessId: s.id));
+              reload();
+            },
+            icon: const Icon(Icons.tune_rounded, size: 18),
+            label: const Text('Manage business'),
+          ),
+        )
+      else if (hasPhone)
+        _BottomBar(
+          child: Row(children: [
+            Expanded(
+              flex: 3,
+              child: FilledButton.icon(
+                style: bizFilled(),
+                onPressed: () => _whatsApp(context, 'Hello ${s.name}, I found your business on CONNECT.'),
+                icon: const Icon(Icons.chat_rounded, size: 18),
+                label: const Text('Chat on WhatsApp'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: OutlinedButton.icon(
+                style: bizOutlined(height: 48),
+                onPressed: () => _call(context),
+                icon: const Icon(Icons.call_rounded, size: 18),
+                label: const Text('Call'),
+              ),
+            ),
+          ]),
+        ),
+    ]);
+  }
+
+  void _showItem(BuildContext context, BizItem item) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _ItemDetailSheet(item: item, biz: d),
     );
   }
 }
 
-class _Gallery extends StatefulWidget {
-  const _Gallery({required this.photos});
-  final List<String> photos;
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.child});
+  final Widget child;
   @override
-  State<_Gallery> createState() => _GalleryState();
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: BizTheme.line)),
+          boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, -4))],
+        ),
+        child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: child)),
+      );
 }
 
-class _GalleryState extends State<_Gallery> {
+class _HeroGallery extends StatefulWidget {
+  const _HeroGallery({required this.photos});
+  final List<String> photos;
+  @override
+  State<_HeroGallery> createState() => _HeroGalleryState();
+}
+
+class _HeroGalleryState extends State<_HeroGallery> {
   int _i = 0;
+
   @override
   Widget build(BuildContext context) {
     final p = widget.photos;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(BizTheme.radius),
-      child: AspectRatio(
-        aspectRatio: 4 / 3,
-        child: p.isEmpty
-            ? const BizImage(path: null)
-            : Stack(children: [
-                PageView.builder(
-                  itemCount: p.length,
-                  onPageChanged: (i) => setState(() => _i = i),
-                  itemBuilder: (_, i) => BizImage(path: p[i], cacheWidth: 1000),
-                ),
-                if (p.length > 1)
-                  Positioned(
-                    bottom: 10,
-                    left: 0,
-                    right: 0,
-                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      for (var i = 0; i < p.length; i++)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          width: i == _i ? 18 : 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: i == _i ? Colors.white : Colors.white.withOpacity(0.6),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                    ]),
+    return SizedBox(
+      height: 320,
+      child: Stack(fit: StackFit.expand, children: [
+        if (p.isEmpty)
+          Container(
+            decoration: const BoxDecoration(gradient: BizTheme.hero),
+            alignment: Alignment.center,
+            child: const Icon(Icons.storefront_rounded, size: 72, color: Colors.white38),
+          )
+        else
+          PageView.builder(
+            itemCount: p.length,
+            onPageChanged: (i) => setState(() => _i = i),
+            itemBuilder: (_, i) => BizImage(path: p[i], cacheWidth: 1100),
+          ),
+        const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x66000000), Colors.transparent, Colors.transparent, Color(0x4D000000)],
+                stops: [0.0, 0.28, 0.72, 1.0],
+              ),
+            ),
+          ),
+        ),
+        if (p.length > 1) ...[
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 14,
+            right: 16,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(color: Colors.black.withOpacity(0.42), borderRadius: BorderRadius.circular(20)),
+              child: Text(
+                '${_i + 1}/${p.length}',
+                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 40,
+            left: 0,
+            right: 0,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < p.length; i++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: i == _i ? 20 : 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: i == _i ? Colors.white : Colors.white.withOpacity(0.6),
+                    borderRadius: BorderRadius.circular(4),
                   ),
-              ]),
+                ),
+            ]),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class _ItemCard extends StatelessWidget {
+  const _ItemCard({required this.item, required this.onTap});
+  final BizItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: BizTheme.card,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: BizTheme.line),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Stack(fit: StackFit.expand, children: [
+              BizImage(
+                path: item.imagePath,
+                cacheWidth: 420,
+                icon: item.kind == 'service' ? Icons.handyman_outlined : Icons.shopping_bag_outlined,
+              ),
+              if (!item.isAvailable)
+                Positioned(
+                  left: 8,
+                  top: 8,
+                  child: BizBadge(label: item.availabilityLabel, color: BizTheme.muted, solid: true),
+                ),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                item.name,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: BizTheme.ink),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                item.price == null ? 'Ask for price' : formatNaira(item.price!),
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: item.price == null ? BizTheme.muted : BizTheme.primaryDark,
+                ),
+              ),
+            ]),
+          ),
+        ]),
       ),
     );
   }
 }
 
-class _ItemTile extends StatelessWidget {
-  const _ItemTile({required this.item, required this.biz});
+class _ItemDetailSheet extends StatelessWidget {
+  const _ItemDetailSheet({required this.item, required this.biz});
   final BizItem item;
   final BizDetail biz;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: BizPanel(
-        padding: const EdgeInsets.all(10),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(
-            width: 76,
-            height: 76,
-            child: BizImage(
-              path: item.imagePath,
-              cacheWidth: 240,
-              icon: item.kind == 'service' ? Icons.handyman_outlined : Icons.shopping_bag_outlined,
-              borderRadius: BorderRadius.circular(12),
+    final canEnquire = !biz.isOwner && biz.phone.isNotEmpty && item.isAvailable;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Center(
+            child: Container(
+              width: 42,
+              height: 4,
+              decoration: BoxDecoration(color: BizTheme.line, borderRadius: BorderRadius.circular(4)),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text(item.name, style: BizTheme.h2, maxLines: 2, overflow: TextOverflow.ellipsis)),
-                if (!biz.isOwner)
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: PopupMenuButton<String>(
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.more_vert_rounded, size: 19, color: BizTheme.muted),
-                      onSelected: (_) => showBizReportSheet(
-                        context,
-                        type: 'business_item',
-                        targetId: item.id,
-                        title: 'Report this listing',
-                      ),
-                      itemBuilder: (_) => const [PopupMenuItem(value: 'report', child: Text('Report listing'))],
-                    ),
-                  ),
-              ]),
-              if (item.description.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(item.description, style: BizTheme.small, maxLines: 2, overflow: TextOverflow.ellipsis),
-              ],
-              const SizedBox(height: 8),
-              Row(children: [
-                Text(
-                  item.price == null ? 'Ask for price' : formatNaira(item.price!),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: item.price == null ? BizTheme.muted : BizTheme.primaryDark,
-                  ),
-                ),
-                const Spacer(),
-                BizBadge(
-                  label: item.availabilityLabel,
-                  color: item.isAvailable ? BizTheme.primary : BizTheme.muted,
-                ),
-              ]),
-              if (!biz.isOwner && biz.phone.isNotEmpty && item.isAvailable) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  height: 38,
-                  child: OutlinedButton.icon(
-                    style: bizOutlined(height: 38),
-                    onPressed: () async {
-                      final ok = await bizWhatsApp(
-                        biz.phone,
-                        text: "Hello ${biz.summary.name}, I'm interested in \"${item.name}\" (seen on CONNECT).",
-                      );
-                      if (!ok && context.mounted) bizSnack(context, "Couldn't open WhatsApp", error: true);
-                    },
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
-                    label: const Text('Enquire'),
-                  ),
-                ),
-              ],
-            ]),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: AspectRatio(
+              aspectRatio: 4 / 3,
+              child: BizImage(
+                path: item.imagePath,
+                cacheWidth: 1000,
+                icon: item.kind == 'service' ? Icons.handyman_outlined : Icons.shopping_bag_outlined,
+              ),
+            ),
           ),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: Text(item.name, style: BizTheme.h1)),
+            BizBadge(label: item.availabilityLabel, color: item.isAvailable ? BizTheme.primary : BizTheme.muted),
+          ]),
+          const SizedBox(height: 6),
+          Text(
+            item.price == null ? 'Ask for price' : formatNaira(item.price!),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: item.price == null ? BizTheme.muted : BizTheme.primaryDark,
+            ),
+          ),
+          if (item.description.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(item.description, style: BizTheme.body),
+          ],
+          const SizedBox(height: 18),
+          if (canEnquire)
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: bizFilled(),
+                onPressed: () async {
+                  final ok = await bizWhatsApp(
+                    biz.phone,
+                    text: "Hello ${biz.summary.name}, I'm interested in \"${item.name}\" (seen on CONNECT).",
+                  );
+                  if (!ok && context.mounted) bizSnack(context, "Couldn't open WhatsApp", error: true);
+                },
+                icon: const Icon(Icons.chat_rounded, size: 18),
+                label: const Text('Enquire on WhatsApp'),
+              ),
+            ),
+          if (!biz.isOwner)
+            Center(
+              child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: BizTheme.danger),
+                onPressed: () {
+                  Navigator.pop(context);
+                  showBizReportSheet(context, type: 'business_item', targetId: item.id, title: 'Report this listing');
+                },
+                icon: const Icon(Icons.flag_outlined, size: 17),
+                label: const Text('Report listing'),
+              ),
+            ),
         ]),
       ),
     );

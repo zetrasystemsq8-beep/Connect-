@@ -40,6 +40,7 @@ class _MyBusinessesScreenState extends ConsumerState<MyBusinessesScreen> {
       ),
       body: BizAsync<List<BizSummary>>(
         key: ValueKey(_v),
+        skeleton: const BizListSkeleton(),
         load: () => ref.read(bizRepoProvider).myList(),
         builder: (context, list, reload) {
           if (list.isEmpty) {
@@ -610,6 +611,16 @@ class _OverviewTab extends ConsumerWidget {
       const SizedBox(height: 12),
       BizNotice(message: msg, icon: icon, color: color),
       const SizedBox(height: 14),
+      if (s.status != 'suspended') ...[
+        _Completeness(
+          d: detail,
+          onEdit: () async {
+            await bizPush<bool>(context, BusinessFormScreen(businessId: s.id));
+            reload();
+          },
+        ),
+        const SizedBox(height: 14),
+      ],
       FilledButton.icon(
         style: bizFilled(),
         onPressed: s.status == 'suspended'
@@ -659,6 +670,111 @@ class _OverviewTab extends ConsumerWidget {
         const Spacer(),
         Text(v, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c)),
       ]);
+}
+
+class _Task {
+  const _Task(this.label, this.done, this.tab);
+  final String label;
+  final bool done;
+  final int tab; // -1 = edit profile, otherwise tab index
+}
+
+/// Profile strength ring + checklist that nudges owners toward a complete, trusted listing.
+class _Completeness extends StatelessWidget {
+  const _Completeness({required this.d, required this.onEdit});
+  final BizDetail d;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = d.summary;
+    final tasks = <_Task>[
+      _Task('Add at least 3 photos', d.photos.length >= 3, -1),
+      _Task('Write a clear description (40+ characters)', d.description.trim().length >= 40, -1),
+      _Task('Add an email or social link', (d.email ?? '').isNotEmpty || d.social.isNotEmpty, -1),
+      _Task('List 3 or more products or services', d.items.length >= 3, 1),
+      if (s.status == 'approved') _Task('Get verified', s.verified, 2),
+    ];
+    final done = tasks.where((t) => t.done).length;
+    final frac = done / tasks.length;
+    final complete = done == tasks.length;
+
+    return BizPanel(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          SizedBox(
+            width: 58,
+            height: 58,
+            child: Stack(fit: StackFit.expand, children: [
+              CircularProgressIndicator(
+                value: frac,
+                strokeWidth: 6,
+                backgroundColor: BizTheme.surface,
+                color: BizTheme.primary,
+              ),
+              Center(
+                child: Text(
+                  '${(frac * 100).round()}%',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: BizTheme.primaryDark),
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(complete ? 'Your profile is complete' : 'Strengthen your profile', style: BizTheme.h2),
+              const SizedBox(height: 2),
+              Text(
+                complete
+                    ? 'Complete, trusted profiles get contacted more.'
+                    : 'Students contact businesses that look complete and trustworthy.',
+                style: BizTheme.small,
+              ),
+            ]),
+          ),
+        ]),
+        if (!complete) ...[
+          const SizedBox(height: 12),
+          for (final t in tasks)
+            InkWell(
+              onTap: t.done
+                  ? null
+                  : () {
+                      if (t.tab < 0) {
+                        onEdit();
+                      } else {
+                        DefaultTabController.of(context).animateTo(t.tab);
+                      }
+                    },
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(children: [
+                  Icon(
+                    t.done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    size: 21,
+                    color: t.done ? BizTheme.primary : BizTheme.muted,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      t.label,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: t.done ? BizTheme.muted : BizTheme.ink,
+                        decoration: t.done ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                  ),
+                  if (!t.done) const Icon(Icons.chevron_right_rounded, size: 20, color: BizTheme.muted),
+                ]),
+              ),
+            ),
+        ],
+      ]),
+    );
+  }
 }
 
 // ───────────────────────── PRODUCTS & SERVICES ─────────────────────────
@@ -1342,6 +1458,7 @@ class _CampaignsTabState extends ConsumerState<_CampaignsTab> with AutomaticKeep
     }
     return BizAsync<List<AdCampaign>>(
       key: ValueKey(_v),
+      skeleton: const BizListSkeleton(card: false),
       load: () => ref.read(adsRepoProvider).myCampaigns(businessId: widget.biz.summary.id),
       builder: (context, list, reload) {
         return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
@@ -1507,6 +1624,9 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
   @override
   void initState() {
     super.initState();
+    for (final x in [_title, _body, _label]) {
+      x.addListener(_onText);
+    }
     final c = widget.existing;
     if (c != null) {
       _title.text = c.title;
@@ -1521,6 +1641,10 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
       _end = c.endsAt;
       _image = c.imagePath;
     }
+  }
+
+  void _onText() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -1666,6 +1790,17 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+          const BizSectionTitle('Live preview'),
+          AdBannerCard(
+            title: _title.text.trim().isEmpty ? 'Your campaign title' : _title.text.trim(),
+            body: _body.text.trim(),
+            ctaLabel: _label.text.trim().isEmpty ? 'Learn more' : _label.text.trim(),
+            imagePath: _image,
+            onTap: () {},
+          ),
+          const SizedBox(height: 6),
+          const Text('This is how students will see your advert.', style: BizTheme.small),
+          const SizedBox(height: 14),
           TextFormField(
             controller: _title,
             maxLength: 80,

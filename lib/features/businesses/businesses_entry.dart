@@ -42,8 +42,8 @@ class _EntryCard extends StatelessWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(color: BizTheme.surface, borderRadius: BorderRadius.circular(14)),
-                  child: Icon(icon, color: BizTheme.primary, size: 26),
+                  decoration: BoxDecoration(gradient: BizTheme.hero, borderRadius: BorderRadius.circular(14)),
+                  child: Icon(icon, color: Colors.white, size: 26),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

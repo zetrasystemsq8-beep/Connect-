@@ -247,47 +247,126 @@ class _HomeAdBannerState extends ConsumerState<HomeAdBanner> {
     if (ad == null || _hidden) return const SizedBox.shrink();
     return Padding(
       padding: widget.margin,
+      child: AdBannerCard(
+        title: ad.title,
+        body: ad.body,
+        ctaLabel: ad.ctaLabel,
+        imagePath: ad.imagePath,
+        onTap: () => _tap(ad),
+        onClose: () => setState(() => _hidden = true),
+      ),
+    );
+  }
+}
+
+/// The single visual used for every sponsored placement (Home banner, launch card, owner preview).
+class AdBannerCard extends StatelessWidget {
+  const AdBannerCard({
+    super.key,
+    required this.title,
+    required this.body,
+    required this.ctaLabel,
+    this.imagePath,
+    this.onTap,
+    this.onClose,
+  });
+  final String title, body, ctaLabel;
+  final String? imagePath;
+  final VoidCallback? onTap, onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasImage = imagePath != null && imagePath!.isNotEmpty;
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), boxShadow: BizTheme.shadow),
       child: Material(
         color: BizTheme.card,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(BizTheme.radius),
+          borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: BizTheme.line),
         ),
         child: InkWell(
-          onTap: () => _tap(ad),
+          onTap: onTap,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (ad.imagePath != null && ad.imagePath!.isNotEmpty)
-              Stack(children: [
-                AspectRatio(aspectRatio: 16 / 7, child: BizImage(path: ad.imagePath, icon: Icons.campaign_outlined)),
+            Stack(children: [
+              AspectRatio(
+                aspectRatio: 16 / 8,
+                child: hasImage
+                    ? BizImage(path: imagePath, icon: Icons.campaign_outlined)
+                    : Container(
+                        decoration: const BoxDecoration(gradient: BizTheme.hero),
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.campaign_rounded, size: 56, color: Colors.white54),
+                      ),
+              ),
+              if (hasImage)
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x59000000), Colors.transparent],
+                          stops: [0.0, 0.4],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 10,
+                top: 10,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: Colors.black.withOpacity(0.4), borderRadius: BorderRadius.circular(20)),
+                  child: const Text(
+                    'Sponsored',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 0.4),
+                  ),
+                ),
+              ),
+              if (onClose != null)
                 Positioned(
                   right: 8,
                   top: 8,
-                  child: _CloseDot(onTap: () => setState(() => _hidden = true)),
+                  child: GestureDetector(
+                    onTap: onClose,
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(color: Colors.black.withOpacity(0.4), shape: BoxShape.circle),
+                      child: const Icon(Icons.close_rounded, size: 17, color: Colors.white),
+                    ),
+                  ),
                 ),
-              ]),
+            ]),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  const BizBadge(label: 'Sponsored', color: BizTheme.muted),
-                  const Spacer(),
-                  if (ad.imagePath == null || ad.imagePath!.isEmpty)
-                    _CloseDot(dark: true, onTap: () => setState(() => _hidden = true)),
-                ]),
-                const SizedBox(height: 8),
-                Text(ad.title, style: BizTheme.h2, maxLines: 2, overflow: TextOverflow.ellipsis),
-                if (ad.body.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(ad.body, style: BizTheme.small, maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: BizTheme.ink, height: 1.2),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (body.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Text(body, style: BizTheme.small, maxLines: 2, overflow: TextOverflow.ellipsis),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
                     style: bizFilled(),
-                    onPressed: () => _tap(ad),
-                    child: Text(ad.ctaLabel),
+                    onPressed: onTap,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(child: Text(ctaLabel, overflow: TextOverflow.ellipsis)),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.arrow_forward_rounded, size: 18),
+                    ]),
                   ),
                 ),
               ]),
@@ -297,27 +376,6 @@ class _HomeAdBannerState extends ConsumerState<HomeAdBanner> {
       ),
     );
   }
-}
-
-class _CloseDot extends StatelessWidget {
-  const _CloseDot({required this.onTap, this.dark = false});
-  final VoidCallback onTap;
-  final bool dark;
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          width: 30,
-          height: 30,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: dark ? BizTheme.surface : Colors.black.withOpacity(0.45),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(Icons.close_rounded, size: 17, color: dark ? BizTheme.muted : Colors.white),
-        ),
-      );
 }
 
 // ───────────────────────── LAUNCH AD ─────────────────────────
@@ -372,7 +430,6 @@ class _LaunchAdViewState extends ConsumerState<LaunchAdView> {
           padding: const EdgeInsets.all(20),
           child: Column(children: [
             Row(children: [
-              const BizBadge(label: 'Sponsored', color: Colors.white),
               const Spacer(),
               TextButton(
                 onPressed: widget.onDone,
@@ -381,27 +438,12 @@ class _LaunchAdViewState extends ConsumerState<LaunchAdView> {
               ),
             ]),
             const Spacer(),
-            Container(
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
-              clipBehavior: Clip.antiAlias,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                AspectRatio(aspectRatio: 4 / 3, child: BizImage(path: ad.imagePath, icon: Icons.campaign_outlined)),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(ad.title, style: BizTheme.h1),
-                    if (ad.body.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(ad.body, style: BizTheme.body, maxLines: 5, overflow: TextOverflow.ellipsis),
-                    ],
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(style: bizFilled(), onPressed: _cta, child: Text(ad.ctaLabel)),
-                    ),
-                  ]),
-                ),
-              ]),
+            AdBannerCard(
+              title: ad.title,
+              body: ad.body,
+              ctaLabel: ad.ctaLabel,
+              imagePath: ad.imagePath,
+              onTap: _cta,
             ),
             const Spacer(),
           ]),

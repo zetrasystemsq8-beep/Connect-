@@ -216,6 +216,7 @@ class BizAdminHub extends ConsumerStatefulWidget {
 
 class _BizAdminHubState extends ConsumerState<BizAdminHub> {
   bool _super = false;
+  Map<String, int?> _counts = {};
 
   @override
   void initState() {
@@ -223,38 +224,72 @@ class _BizAdminHubState extends ConsumerState<BizAdminHub> {
     ref.read(bizAdminRepoProvider).isSuper().then((v) {
       if (mounted) setState(() => _super = v);
     });
+    _loadCounts();
   }
 
-  Widget _tile(IconData icon, String title, String sub, Widget page) => Padding(
+  Future<void> _loadCounts() async {
+    final repo = ref.read(bizAdminRepoProvider);
+    Future<int?> n(Future<List<Map<String, dynamic>>> f) async {
+      try {
+        return (await f).length;
+      } catch (_) {
+        return null; // not permitted for this role, or offline: simply no badge
+      }
+    }
+
+    final r = await Future.wait<int?>([
+      n(repo.businesses('pending')),
+      n(repo.verifQueue()),
+      n(repo.reportsOpen()),
+      n(repo.payments(status: 'recorded')),
+      n(repo.adsQueue('pending')),
+    ]);
+    if (!mounted) return;
+    setState(() => _counts = {'biz': r[0], 'ver': r[1], 'rep': r[2], 'pay': r[3], 'ads': r[4]});
+  }
+
+  int get _attention => _counts.values.fold<int>(0, (a, b) => a + (b ?? 0));
+
+  Widget _tile(IconData icon, String title, String sub, Widget page, {int? badge}) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          color: BizTheme.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(BizTheme.radius),
-            side: const BorderSide(color: BizTheme.line),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(BizTheme.radius),
-            onTap: () => bizPush<void>(context, page),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(color: BizTheme.surface, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: BizTheme.primary),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: BizTheme.h2),
-                    const SizedBox(height: 2),
-                    Text(sub, style: BizTheme.small),
-                  ]),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: BizTheme.muted),
-              ]),
+        child: Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(BizTheme.radius), boxShadow: BizTheme.shadow),
+          child: Material(
+            color: BizTheme.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(BizTheme.radius),
+              side: const BorderSide(color: BizTheme.line),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(BizTheme.radius),
+              onTap: () async {
+                await bizPush<void>(context, page);
+                _loadCounts();
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(color: BizTheme.surface, borderRadius: BorderRadius.circular(14)),
+                    child: Icon(icon, color: BizTheme.primary),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, style: BizTheme.h2),
+                      const SizedBox(height: 2),
+                      Text(sub, style: BizTheme.small),
+                    ]),
+                  ),
+                  if (badge != null && badge > 0) ...[
+                    BizBadge(label: badge > 99 ? '99+' : '$badge', color: BizTheme.warning, solid: true),
+                    const SizedBox(width: 6),
+                  ],
+                  const Icon(Icons.chevron_right_rounded, color: BizTheme.muted),
+                ]),
+              ),
             ),
           ),
         ),
@@ -265,24 +300,55 @@ class _BizAdminHubState extends ConsumerState<BizAdminHub> {
     return Scaffold(
       backgroundColor: BizTheme.background,
       appBar: bizAppBar('Businesses & Ads'),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        const BizSectionTitle('Businesses'),
-        _tile(Icons.fact_check_outlined, 'Business approvals', 'Approve, reject, suspend or reinstate', AdminBusinessesScreen(isSuper: _super)),
-        _tile(Icons.verified_user_outlined, 'Verification queue', 'Review identity and business proof', const AdminVerificationScreen()),
-        _tile(Icons.flag_outlined, 'Reports & moderation', 'Businesses, listings and adverts', const AdminReportsScreen()),
-        _tile(Icons.star_outline_rounded, 'Featured businesses', 'Activate and end paid visibility', const AdminFeaturedScreen()),
-        const BizSectionTitle('Money'),
-        _tile(Icons.receipt_long_outlined, 'Payments ledger', 'Record and confirm bank transfers', AdminPaymentsScreen(isSuper: _super)),
-        _tile(Icons.sell_outlined, 'Commercial prices', _super ? 'Set featured and campaign prices' : 'View current prices', AdminPricesScreen(isSuper: _super)),
-        const BizSectionTitle('Advertising'),
-        _tile(Icons.campaign_outlined, 'Ad campaigns', 'Approve, pause or end campaigns', AdminCampaignsScreen(isSuper: _super)),
-        _tile(Icons.insights_outlined, 'Ad analytics', 'Impressions, clicks and limits', const AdminAnalyticsScreen()),
-        const SizedBox(height: 8),
-        const Text(
-          'CONNECT records payments only. No money moves through the app. Every action here is written to the admin audit log.',
-          style: BizTheme.small,
-        ),
-      ]),
+      body: RefreshIndicator(
+        color: BizTheme.primary,
+        onRefresh: _loadCounts,
+        child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(gradient: BizTheme.hero, borderRadius: BorderRadius.circular(22)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text(
+                'ZETRA  ·  CONNECT',
+                style: TextStyle(fontSize: 11, letterSpacing: 1.8, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF)),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _attention == 0 ? 'All caught up' : '$_attention item${_attention == 1 ? '' : 's'} need attention',
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Approvals, verification, payments and campaigns',
+                style: TextStyle(fontSize: 13, color: Color(0xE6FFFFFF)),
+              ),
+            ]),
+          ),
+          const BizSectionTitle('Businesses'),
+          _tile(Icons.fact_check_outlined, 'Business approvals', 'Approve, reject, suspend or reinstate',
+              AdminBusinessesScreen(isSuper: _super), badge: _counts['biz']),
+          _tile(Icons.verified_user_outlined, 'Verification queue', 'Review identity and business proof',
+              const AdminVerificationScreen(), badge: _counts['ver']),
+          _tile(Icons.flag_outlined, 'Reports & moderation', 'Businesses, listings and adverts',
+              const AdminReportsScreen(), badge: _counts['rep']),
+          _tile(Icons.star_outline_rounded, 'Featured businesses', 'Activate and end paid visibility',
+              const AdminFeaturedScreen()),
+          const BizSectionTitle('Money'),
+          _tile(Icons.receipt_long_outlined, 'Payments ledger', 'Record and confirm bank transfers',
+              AdminPaymentsScreen(isSuper: _super), badge: _counts['pay']),
+          _tile(Icons.sell_outlined, 'Commercial prices', _super ? 'Set featured and campaign prices' : 'View current prices',
+              AdminPricesScreen(isSuper: _super)),
+          const BizSectionTitle('Advertising'),
+          _tile(Icons.campaign_outlined, 'Ad campaigns', 'Approve, pause or end campaigns',
+              AdminCampaignsScreen(isSuper: _super), badge: _counts['ads']),
+          _tile(Icons.insights_outlined, 'Ad analytics', 'Impressions, clicks and limits', const AdminAnalyticsScreen()),
+          const SizedBox(height: 8),
+          const Text(
+            'CONNECT records payments only. No money moves through the app. Every action here is written to the admin audit log.',
+            style: BizTheme.small,
+          ),
+        ]),
+      ),
     );
   }
 }
@@ -326,6 +392,7 @@ class _AdminBusinessesScreenState extends ConsumerState<AdminBusinessesScreen> {
         ),
         Expanded(
           child: BizAsync<List<Map<String, dynamic>>>(
+            skeleton: const BizListSkeleton(card: false),
             key: ValueKey('$_status-$_v'),
             load: () => repo.businesses(_status),
             builder: (context, list, reload) {
@@ -467,6 +534,7 @@ class _AdminVerificationScreenState extends ConsumerState<AdminVerificationScree
       backgroundColor: BizTheme.background,
       appBar: bizAppBar('Verification queue'),
       body: BizAsync<List<Map<String, dynamic>>>(
+        skeleton: const BizListSkeleton(card: false),
         key: ValueKey(_v),
         load: repo.verifQueue,
         builder: (context, list, reload) {
@@ -592,6 +660,7 @@ class _AdminReportsScreenState extends ConsumerState<AdminReportsScreen> {
       backgroundColor: BizTheme.background,
       appBar: bizAppBar('Reports & moderation'),
       body: BizAsync<List<Map<String, dynamic>>>(
+        skeleton: const BizListSkeleton(card: false),
         key: ValueKey(_v),
         load: repo.reportsOpen,
         builder: (context, list, reload) {
@@ -698,6 +767,7 @@ class _AdminFeaturedScreenState extends ConsumerState<AdminFeaturedScreen> {
         label: const Text('Feature a business'),
       ),
       body: BizAsync<List<Map<String, dynamic>>>(
+        skeleton: const BizListSkeleton(card: false),
         key: ValueKey(_v),
         load: repo.featuredList,
         builder: (context, list, reload) {
@@ -886,6 +956,7 @@ class _AdminPaymentsScreenState extends ConsumerState<AdminPaymentsScreen> {
         ),
         Expanded(
           child: BizAsync<List<Map<String, dynamic>>>(
+            skeleton: const BizListSkeleton(card: false),
             key: ValueKey('$_status-$_v'),
             load: () => repo.payments(status: _status),
             builder: (context, list, reload) {
@@ -1396,6 +1467,7 @@ class _AdminCampaignsScreenState extends ConsumerState<AdminCampaignsScreen> {
         ),
         Expanded(
           child: BizAsync<List<Map<String, dynamic>>>(
+            skeleton: const BizListSkeleton(card: false),
             key: ValueKey('$_status-$_v'),
             load: () => repo.adsQueue(_status),
             builder: (context, list, reload) {
