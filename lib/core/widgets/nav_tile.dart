@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'app_card.dart';
+import 'design_kit.dart';
 
 /// A tappable row that opens a real screen.
 class NavTile extends StatelessWidget {
@@ -11,12 +12,14 @@ class NavTile extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.accent,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
   final VoidCallback onTap;
+  final Accent? accent;
 
   @override
   Widget build(BuildContext context) {
@@ -29,14 +32,15 @@ class NavTile extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFE8F5EE), Color(0xFFD3EDE0)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              gradient: accent?.gradient ??
+                  const LinearGradient(
+                    colors: [Color(0xFFE8F5EE), Color(0xFFD3EDE0)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, size: 22, color: AppColors.primaryDark),
+            child: Icon(icon, size: 22, color: accent == null ? AppColors.primaryDark : Colors.white),
           ),
           const SizedBox(width: 14),
           Expanded(

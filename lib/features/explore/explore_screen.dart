@@ -1,92 +1,62 @@
 import 'package:flutter/material.dart';
-import '../businesses/businesses_entry.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/design_kit.dart';
+import '../../core/widgets/section_header.dart';
+import '../businesses/businesses_entry.dart';
 
 class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final tiles = [
-      _Tile(Icons.storefront_rounded, 'Marketplace', 'Buy, sell and offer services', '/explore/marketplace'),
-      _Tile(Icons.home_work_rounded, 'Accommodation', 'Rooms and housing listings', '/explore/accommodation'),
-      _Tile(Icons.event_rounded, 'Events', 'Verified campus events', '/explore/events'),
-      _Tile(Icons.work_rounded, 'Opportunities', 'Scholarships and internships', '/explore/opportunities'),
-      _Tile(Icons.support_agent_rounded, 'Student Services', 'Campus contacts and help', '/explore/services'),
-      _Tile(Icons.search_rounded, 'Lost and Found', 'Report or find lost items', '/explore/lost-found'),
-      _Tile(Icons.groups_2_rounded, 'Student Clubs', 'Join clubs and societies', '/explore/clubs'),
-      _Tile(Icons.star_rounded, 'Campus Star', 'Weekly student spotlight and vote', '/explore/campus-star'),
-      _Tile(Icons.emoji_events_rounded, 'Hall of Fame', 'Past Campus Star winners', '/explore/hall'),
-      _Tile(Icons.store_mall_directory_rounded, 'Businesses', 'Student businesses and services', 'app:businesses'),
-      _Tile(Icons.how_to_vote_rounded, 'Elections', 'Vote, apply and see results', '/explore/elections'),
-      _Tile(Icons.account_balance_rounded, 'Governance', 'Your elected representatives', '/explore/governance'),
-    ];
+    void go(String route) => context.push(route);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Explore')),
+      backgroundColor: AppColors.background,
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: EdgeInsets.zero,
         children: [
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.15,
-            children: [for (final t in tiles) _TileCard(tile: t)],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Tile {
-  const _Tile(this.icon, this.title, this.subtitle, this.route);
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String route;
-}
-
-class _TileCard extends StatelessWidget {
-  const _TileCard({required this.tile});
-
-  final _Tile tile;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      onTap: () => tile.route == 'app:businesses' ? openBusinesses(context) : context.push(tile.route),
-      //       onTap: () => context.push(tile.route),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceGreen,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(tile.icon, color: AppColors.primary),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(tile.title,
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(tile.subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
-            ],
+          const ScreenHero(title: 'Explore', subtitle: 'Everything happening around campus'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FeatureBanner(
+                icon: Icons.star_rounded,
+                eyebrow: 'This week',
+                title: 'Campus Star',
+                subtitle: 'Nominate yourself or vote for the student of the week.',
+                accent: Accent.indigo,
+                onTap: () => go('/explore/campus-star'),
+              ),
+              const SizedBox(height: 24),
+              const SectionHeader(title: 'Campus life', icon: Icons.celebration_rounded),
+              const SizedBox(height: 12),
+              TileGrid(children: [
+                FeatureTile(icon: Icons.event_rounded, title: 'Events', subtitle: 'Verified campus events', accent: Accent.pink, onTap: () => go('/explore/events')),
+                FeatureTile(icon: Icons.groups_2_rounded, title: 'Student Clubs', subtitle: 'Join clubs and societies', accent: Accent.purple, onTap: () => go('/explore/clubs')),
+                FeatureTile(icon: Icons.search_rounded, title: 'Lost and Found', subtitle: 'Report or find lost items', accent: Accent.orange, onTap: () => go('/explore/lost-found')),
+                FeatureTile(icon: Icons.support_agent_rounded, title: 'Student Services', subtitle: 'Campus contacts and help', accent: Accent.teal, onTap: () => go('/explore/services')),
+              ]),
+              const SizedBox(height: 24),
+              const SectionHeader(title: 'Buy, rent and earn', icon: Icons.storefront_rounded),
+              const SizedBox(height: 12),
+              TileGrid(children: [
+                FeatureTile(icon: Icons.storefront_rounded, title: 'Marketplace', subtitle: 'Buy, sell and offer services', accent: Accent.green, onTap: () => go('/explore/marketplace')),
+                FeatureTile(icon: Icons.home_work_rounded, title: 'Accommodation', subtitle: 'Rooms and housing listings', accent: Accent.blue, onTap: () => go('/explore/accommodation')),
+                FeatureTile(icon: Icons.store_mall_directory_rounded, title: 'Businesses', subtitle: 'Student businesses and services', accent: Accent.amber, onTap: () => openBusinesses(context)),
+                FeatureTile(icon: Icons.work_rounded, title: 'Opportunities', subtitle: 'Scholarships and internships', accent: Accent.red, onTap: () => go('/explore/opportunities')),
+              ]),
+              const SizedBox(height: 24),
+              const SectionHeader(title: 'Recognition and voice', icon: Icons.emoji_events_rounded),
+              const SizedBox(height: 12),
+              TileGrid(children: [
+                FeatureTile(icon: Icons.emoji_events_rounded, title: 'Hall of Fame', subtitle: 'Past Campus Star winners', accent: Accent.amber, onTap: () => go('/explore/hall')),
+                FeatureTile(icon: Icons.how_to_vote_rounded, title: 'Elections', subtitle: 'Vote, apply and see results', accent: Accent.indigo, onTap: () => go('/explore/elections')),
+                FeatureTile(icon: Icons.account_balance_rounded, title: 'Governance', subtitle: 'Your elected representatives', accent: Accent.teal, onTap: () => go('/explore/governance')),
+              ]),
+            ]),
           ),
         ],
       ),

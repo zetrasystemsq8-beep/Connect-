@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/providers/supabase_providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/design_kit.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../../core/utils/errors.dart';
 import '../../../core/utils/format.dart';
 import '../../community/presentation/report_sheet.dart';
@@ -246,35 +249,55 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final list = _messages.reversed.toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(conv?.title ?? 'Chat',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            if (conv?.isGroup == true)
-              Text('${conv!.memberCount} members',
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.textSecondary)),
-          ],
-        ),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: (v) => _menu(v, conv),
-            itemBuilder: (_) => conv?.isGroup == true
-                ? const [
-                    PopupMenuItem(value: 'members', child: Text('Members')),
-                    PopupMenuItem(value: 'leave', child: Text('Leave group')),
-                  ]
-                : const [
-                    PopupMenuItem(value: 'report', child: Text('Report student')),
-                    PopupMenuItem(value: 'block', child: Text('Block student')),
-                  ],
-          ),
-        ],
-      ),
+      backgroundColor: const Color(0xFFEDF3EF),
+      resizeToAvoidBottomInset: true,
       body: Column(
         children: [
+          ScreenHero(
+            compact: true,
+            titleSize: 20,
+            leading: Row(mainAxisSize: MainAxisSize.min, children: [
+              HeroAction(icon: Icons.arrow_back_rounded, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop()),
+              const SizedBox(width: 10),
+              conv?.isGroup == true
+                  ? Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(gradient: Accent.purple.gradient, borderRadius: BorderRadius.circular(15)),
+                      child: const Icon(Icons.groups_rounded, color: Colors.white),
+                    )
+                  : UserAvatar(name: conv?.title ?? 'Chat', path: conv?.otherAvatar, radius: 22),
+            ]),
+            title: conv?.title ?? 'Chat',
+            subtitle: conv?.isGroup == true ? '${conv!.memberCount} members' : 'Private chat',
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: PopupMenuButton<String>(
+                  onSelected: (v) => _menu(v, conv),
+                  icon: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: const Color(0x29FFFFFF),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0x33FFFFFF)),
+                    ),
+                    child: const Icon(Icons.more_vert_rounded, color: Colors.white),
+                  ),
+                  itemBuilder: (_) => conv?.isGroup == true
+                      ? const [
+                          PopupMenuItem(value: 'members', child: Text('Members')),
+                          PopupMenuItem(value: 'leave', child: Text('Leave group')),
+                        ]
+                      : const [
+                          PopupMenuItem(value: 'report', child: Text('Report student')),
+                          PopupMenuItem(value: 'block', child: Text('Block student')),
+                        ],
+                ),
+              ),
+            ],
+          ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -286,9 +309,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                       )
                     : list.isEmpty
-                        ? const Center(
-                            child: Text('Say hello 👋',
-                                style: TextStyle(color: AppColors.textSecondary)),
+                        ? Center(
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              Container(
+                                width: 84,
+                                height: 84,
+                                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.heroGradient),
+                                child: const Icon(Icons.waving_hand_rounded, color: Colors.white, size: 38),
+                              ),
+                              const SizedBox(height: 14),
+                              const Text('Say hello', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 4),
+                              const Text('Your messages are private to this chat.',
+                                  style: TextStyle(color: AppColors.textSecondary)),
+                            ]),
                           )
                         : ListView.builder(
                             reverse: true,
@@ -302,67 +336,112 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 );
                               }
                               final m = list[i];
-                              return _Bubble(
+                              final older = i + 1 < list.length ? list[i + 1] : null;
+                              final newDay = older == null ||
+                                  older.createdAt.year != m.createdAt.year ||
+                                  older.createdAt.month != m.createdAt.month ||
+                                  older.createdAt.day != m.createdAt.day;
+                              final bubble = _Bubble(
                                 message: m,
                                 mine: m.senderId == _me,
                                 senderName: conv?.isGroup == true
                                     ? names[m.senderId]
                                     : null,
                               );
+                              if (!newDay) return bubble;
+                              return Column(children: [_DayChip(date: m.createdAt), bubble]);
                             },
                           ),
           ),
           SafeArea(
             top: false,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: AppColors.border)),
+                boxShadow: [BoxShadow(color: Color(0x14101828), blurRadius: 16, offset: Offset(0, -4))],
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  IconButton(
-                    tooltip: 'Attach a photo or file',
-                    onPressed: _sending ? null : _sendFile,
-                    icon: const Icon(Icons.attach_file_rounded,
-                        color: AppColors.textSecondary),
+                  InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _sending ? null : _sendFile,
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: const BoxDecoration(color: AppColors.surfaceGreen, shape: BoxShape.circle),
+                      child: const Icon(Icons.add_rounded, color: AppColors.primary, size: 26),
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
                       controller: _input,
                       minLines: 1,
-                      maxLines: 4,
+                      maxLines: 5,
                       maxLength: 2000,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Message',
                         counterText: '',
                         isDense: true,
+                        filled: true,
+                        fillColor: AppColors.surfaceAlt,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: BorderSide.none),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: BorderSide.none),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: const BorderSide(color: AppColors.primary, width: 1.4)),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  _sending
-                      ? const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.4),
-                          ),
-                        )
-                      : IconButton.filled(
-                          style: IconButton.styleFrom(
-                              backgroundColor: AppColors.primary),
-                          onPressed: _sendText,
-                          icon: const Icon(Icons.send_rounded, size: 20),
-                        ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: _sending
+                        ? null
+                        : () {
+                            HapticFeedback.lightImpact();
+                            _sendText();
+                          },
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.buttonGradient),
+                      child: _sending
+                          ? const Padding(padding: EdgeInsets.all(13), child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                          : const Icon(Icons.send_rounded, color: Colors.white, size: 21),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DayChip extends StatelessWidget {
+  const _DayChip({required this.date});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final d = DateTime(date.year, date.month, date.day);
+    final diff = today.difference(d).inDays;
+    final label = diff == 0 ? 'Today' : (diff == 1 ? 'Yesterday' : formatDate(date));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(color: const Color(0x14101828), borderRadius: BorderRadius.circular(20)),
+          child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+        ),
       ),
     );
   }
@@ -383,16 +462,17 @@ class _Bubble extends ConsumerWidget {
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         constraints:
             BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
         decoration: BoxDecoration(
-          color: mine ? AppColors.primary : Colors.white,
+          gradient: mine ? AppColors.buttonGradient : null,
+          color: mine ? null : Colors.white,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(mine ? 16 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 16),
+            topLeft: const Radius.circular(20),
+            topRight: const Radius.circular(20),
+            bottomLeft: Radius.circular(mine ? 20 : 5),
+            bottomRight: Radius.circular(mine ? 5 : 20),
           ),
           boxShadow: const [
             BoxShadow(color: AppColors.shadow, blurRadius: 6, offset: Offset(0, 2)),

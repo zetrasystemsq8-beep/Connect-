@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/errors.dart';
+import '../../../core/widgets/design_kit.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../data/community_models.dart';
 import '../data/community_repository.dart';
 import 'post_card.dart';
@@ -42,49 +44,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final feed = ref.watch(feedProvider(_query));
 
     return Scaffold(
-      appBar: AppBar(
-        title: _searching
-            ? TextField(
-                controller: _ctrl,
-                autofocus: true,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (v) => setState(() => _search = v),
-                decoration: const InputDecoration(
-                  hintText: 'Search this community',
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
-                ),
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(community?.name ?? 'Community',
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w800)),
-                  if (community != null)
-                    Text(
-                      '${community.memberCount} member${community.memberCount == 1 ? '' : 's'}',
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                ],
-              ),
-        actions: [
-          IconButton(
-            tooltip: _searching ? 'Close search' : 'Search',
-            icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
-            onPressed: () => setState(() {
-              if (_searching) {
-                _ctrl.clear();
-                _search = '';
-              }
-              _searching = !_searching;
-            }),
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.background,
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
@@ -92,7 +52,46 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         icon: const Icon(Icons.edit_rounded),
         label: const Text('New post'),
       ),
-      body: RefreshIndicator(
+      body: Column(children: [
+        ScreenHero(
+          compact: true,
+          leading: HeroAction(icon: Icons.arrow_back_rounded, tooltip: 'Back', onTap: () => context.pop()),
+          title: community?.name ?? 'Community',
+          subtitle: community == null ? null : '${community.memberCount} member${community.memberCount == 1 ? '' : 's'} · ${community.kindLabel}',
+          actions: [
+            HeroAction(
+              icon: _searching ? Icons.close_rounded : Icons.search_rounded,
+              tooltip: _searching ? 'Close search' : 'Search',
+              onTap: () => setState(() {
+                if (_searching) {
+                  _ctrl.clear();
+                  _search = '';
+                }
+                _searching = !_searching;
+              }),
+            ),
+          ],
+          bottom: _searching
+              ? TextField(
+                  controller: _ctrl,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (v) => setState(() => _search = v),
+                  decoration: InputDecoration(
+                    hintText: 'Search this community',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+                  ),
+                )
+              : null,
+        ),
+        Expanded(
+          child: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: () async {
           ref.invalidate(feedProvider(_query));
@@ -101,7 +100,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           } catch (_) {}
         },
         child: feed.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const ListSkeleton(),
           error: (e, _) => ListView(children: [
             SizedBox(
               height: 420,
@@ -130,7 +129,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             }
             return ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
               itemCount: posts.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (_, i) => PostCard(
@@ -140,7 +139,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             );
           },
         ),
-      ),
+          ),
+        ),
+      ]),
     );
   }
 }

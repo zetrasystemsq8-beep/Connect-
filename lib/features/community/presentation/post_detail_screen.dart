@@ -7,6 +7,7 @@ import '../../../core/utils/errors.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../data/community_models.dart';
 import '../data/community_repository.dart';
 import 'post_card.dart';
@@ -164,9 +165,12 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                   children: [
                     PostCard(post: p),
                     const SizedBox(height: 18),
-                    Text('Comments (${p.commentCount})',
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w800)),
+                    Row(children: [
+                      const Icon(Icons.forum_rounded, size: 20, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Text('Comments (${p.commentCount})',
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    ]),
                     const SizedBox(height: 8),
                     comments.when(
                       loading: () => const Padding(
@@ -199,12 +203,13 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
           SafeArea(
             top: false,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: AppColors.border)),
+                boxShadow: [BoxShadow(color: Color(0x14101828), blurRadius: 16, offset: Offset(0, -4))],
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: TextField(
@@ -213,22 +218,30 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                       maxLines: 4,
                       maxLength: 1000,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Write a comment...',
                         counterText: '',
                         isDense: true,
+                        filled: true,
+                        fillColor: AppColors.surfaceAlt,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: BorderSide.none),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: BorderSide.none),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: const BorderSide(color: AppColors.primary, width: 1.4)),
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Send',
-                    onPressed: _sending ? null : _send,
-                    icon: _sending
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2.2))
-                        : const Icon(Icons.send_rounded, color: AppColors.primary),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: _sending ? null : _send,
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.buttonGradient),
+                      child: _sending
+                          ? const Padding(padding: EdgeInsets.all(13), child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white))
+                          : const Icon(Icons.send_rounded, color: Colors.white, size: 21),
+                    ),
                   ),
                 ],
               ),
@@ -254,49 +267,61 @@ class _CommentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.surfaceGreen,
-            child: Text(
-              comment.authorName.isEmpty ? '?' : comment.authorName[0].toUpperCase(),
-              style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                  color: AppColors.primaryDark),
-            ),
-          ),
+          UserAvatar(name: comment.authorName.isEmpty ? '?' : comment.authorName, path: null, radius: 18),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text.rich(TextSpan(children: [
-                  TextSpan(
-                      text: comment.authorName,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  TextSpan(
-                      text: '  ${timeAgo(comment.createdAt)}',
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary)),
-                ])),
-                const SizedBox(height: 2),
-                Text(comment.body, style: const TextStyle(height: 1.35)),
-              ],
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 6, 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(6),
+                  topRight: Radius.circular(18),
+                  bottomLeft: Radius.circular(18),
+                  bottomRight: Radius.circular(18),
+                ),
+                border: Border.all(color: const Color(0x99E4E7EC)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Flexible(
+                            child: Text(comment.authorName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(timeAgo(comment.createdAt),
+                              style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                        ]),
+                        const SizedBox(height: 3),
+                        Text(comment.body, style: const TextStyle(height: 1.4, fontSize: 14.5)),
+                      ],
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    padding: EdgeInsets.zero,
+                    iconSize: 20,
+                    icon: const Icon(Icons.more_horiz_rounded, color: AppColors.textTertiary),
+                    onSelected: onAction,
+                    itemBuilder: (_) => [
+                      if (!comment.isMine) const PopupMenuItem(value: 'report', child: Text('Report')),
+                      if (canDelete) const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          PopupMenuButton<String>(
-            padding: EdgeInsets.zero,
-            onSelected: onAction,
-            itemBuilder: (_) => [
-              if (!comment.isMine)
-                const PopupMenuItem(value: 'report', child: Text('Report')),
-              if (canDelete)
-                const PopupMenuItem(value: 'delete', child: Text('Delete')),
-            ],
           ),
         ],
       ),
