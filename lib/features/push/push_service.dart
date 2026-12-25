@@ -33,6 +33,11 @@ final pushServiceProvider = Provider<void>((ref) {
   void open(RemoteMessage m) {
     if (disposed) return;
     final link = m.data['link'];
+    final target = (link is String && link.isNotEmpty) ? link : (m.data['kind'] == 'creator' ? '/creator' : null);
+    if (target != null) {
+      ref.read(routerProvider).push(target);
+    }
+    //     final link = m.data['link'];
     if (link is String && link.isNotEmpty) {
       ref.read(routerProvider).push(link);
     }

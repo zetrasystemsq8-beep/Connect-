@@ -41,6 +41,8 @@ class AppNotification {
         return Icons.folder_copy_outlined;
       case 'reminder':
         return Icons.alarm_rounded;
+      case 'creator':
+        return Icons.auto_awesome_rounded;
       case 'election':
         return Icons.how_to_vote_outlined;
       default:
@@ -186,7 +188,9 @@ class _NotificationTile extends ConsumerWidget {
             ref.invalidate(notificationsProvider);
           } catch (_) {}
         }
-        if (item.link != null && context.mounted) context.push(item.link!);
+        final target = item.link ?? (item.kind == 'creator' ? '/creator' : null);
+        if (target != null && context.mounted) context.push(target);
+//        if (item.link != null && context.mounted) context.push(item.link!);
       },
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

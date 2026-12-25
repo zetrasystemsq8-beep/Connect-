@@ -13,6 +13,7 @@ import '../../features/academics/presentation/library_screen.dart';
 import '../../features/academics/presentation/timetable_screen.dart';
 import '../../features/academics/presentation/upload_screen.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/creator/creator_routes.dart';
 import '../../features/admin/admin_screens.dart';
 import '../../features/campus_star/star_admin.dart';
 import '../../features/campus_star/star_hub.dart';
@@ -98,6 +99,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/chat/:id',
         builder: (_, s) => ChatScreen(conversationId: s.pathParameters['id']!),
       ),
+      ...creatorRoutes,
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(shell: shell),
         branches: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../creator/presentation/creator_entry_cards.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -200,6 +201,10 @@ class _ProfileBody extends ConsumerWidget {
               accent: Accent.indigo,
               onTap: () => context.push('/profile/verification'),
             ),
+            const SizedBox(height: 10),
+            const CreatorEntryCard(),
+            const SizedBox(height: 10),
+            const CreatorAdminEntryCard(),
             if (ref.watch(isModeratorProvider)) ...[
               const SizedBox(height: 10),
               NavTile(
