@@ -152,7 +152,7 @@ class _ConversationTile extends StatelessWidget {
                       padding: const EdgeInsets.all(2),
                       decoration: BoxDecoration(shape: BoxShape.circle, gradient: unread ? AppColors.heroGradient : null),
                       child: Container(
-                        padding: const EdgeInsets.all(unread ? 2 : 0),
+                        padding: EdgeInsets.all(unread ? 2 : 0),
                         decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                         child: UserAvatar(name: item.title, path: item.otherAvatar, radius: 25),
                       ),
