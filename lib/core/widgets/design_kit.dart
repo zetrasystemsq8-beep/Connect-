@@ -78,7 +78,7 @@ class ScreenHero extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(title,
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: Colors.white, fontSize: titleSize, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.1)),
                   if (subtitle != null)
                     Padding(

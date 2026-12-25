@@ -44,10 +44,6 @@ ThemeData buildConnectTheme() {
       bodyMedium: text.bodyMedium?.copyWith(height: 1.42),
       labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
     ),
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-    }),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.background,
       surfaceTintColor: Colors.transparent,
