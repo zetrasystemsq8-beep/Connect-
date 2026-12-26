@@ -12,3 +12,11 @@ pubspec.lock
 *.jks
 key.properties
 local.properties
+
+# secrets (never commit)
+*.p12
+google-services.json
+*.pem
+android/app/google-services.json
+android/key.properties
+android/connect-release.p12

@@ -3,12 +3,24 @@ name: Build CONNECT APK
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish a signed release (GitHub Release with a stable download link)'
+        type: boolean
+        default: false
+      release_notes:
+        description: 'What is new (shown on the release page)'
+        type: string
+        default: ''
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    permissions:
+      contents: write
     env:
       GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
     steps:
@@ -130,6 +142,78 @@ jobs:
               echo "ERROR: the APK is still signed with the debug key"; exit 1
             fi
           done
+
+      # ------------------------------------------------------------------
+      # Release publishing: only on a v* tag, or a manual run with publish_release = true.
+      # It refuses to publish anything that is not signed with the permanent CONNECT key,
+      # and the links are printed ONLY after the upload has really succeeded.
+      # ------------------------------------------------------------------
+      - name: Build the universal APK for the release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          PUSH_ENABLED: ${{ steps.push.outputs.enabled == 'true' && 'true' || 'false' }}
+          APP_VERSION: ${{ steps.ver.outputs.name }}
+          APP_BUILD: ${{ github.run_number }}
+          HAVE_KEYSTORE: ${{ secrets.CONNECT_KEYSTORE_BASE64 != '' && 'yes' || 'no' }}
+        run: |
+          if [ "$HAVE_KEYSTORE" != "yes" ]; then
+            echo "Refusing to release: no signing key is configured, so the APK would be debug-signed."; exit 1
+          fi
+          flutter build apk --release \
+            --build-name="$APP_VERSION" --build-number="$APP_BUILD" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=PUSH_ENABLED="$PUSH_ENABLED" \
+            --dart-define=APP_VERSION="$APP_VERSION" \
+            --dart-define=APP_BUILD="$APP_BUILD"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/connect.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/connect-arm64.apk
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for f in dist/*.apk; do
+            "$APKSIGNER" verify --print-certs "$f" | head -3
+            if "$APKSIGNER" verify --print-certs "$f" | grep -qi "Android Debug"; then
+              echo "ERROR: $f is debug-signed"; exit 1
+            fi
+          done
+          (cd dist && sha256sum connect.apk connect-arm64.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.name }}
+          APP_BUILD: ${{ github.run_number }}
+          NOTES: ${{ inputs.release_notes }}
+          RELEASE_REPO: ${{ vars.CONNECT_RELEASE_REPO }}
+          RELEASE_TOKEN: ${{ secrets.CONNECT_RELEASE_TOKEN }}
+          THIS_REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REPO="$THIS_REPO"
+          if [ -n "$RELEASE_REPO" ] && [ -n "$RELEASE_TOKEN" ]; then REPO="$RELEASE_REPO"; GH_TOKEN="$RELEASE_TOKEN"; export GH_TOKEN; fi
+          case "$REF" in refs/tags/v*) TAG="${REF#refs/tags/}" ;; *) TAG="v${APP_VERSION}-b${APP_BUILD}" ;; esac
+          [ -z "$NOTES" ] && NOTES="CONNECT $APP_VERSION (build $APP_BUILD)."
+          printf '%s\n\nVersion %s, build %s. Signed with the permanent CONNECT release key.\nVerify the download with SHA256SUMS.txt.\n' "$NOTES" "$APP_VERSION" "$APP_BUILD" > notes.md
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber -R "$REPO"
+          else
+            gh release create "$TAG" dist/* -R "$REPO" --target "$SHA" --title "CONNECT $APP_VERSION (build $APP_BUILD)" --notes-file notes.md --latest
+          fi
+          {
+            echo "## CONNECT $APP_VERSION (build $APP_BUILD) published"
+            echo ""
+            echo "- Direct download (stable, always the newest): https://github.com/$REPO/releases/latest/download/connect.apk"
+            echo "- Smaller download for most phones (arm64): https://github.com/$REPO/releases/latest/download/connect-arm64.apk"
+            echo "- Release page: https://github.com/$REPO/releases/tag/$TAG"
+            echo "- Latest release page: https://github.com/$REPO/releases/latest"
+            echo "- Checksums: https://github.com/$REPO/releases/latest/download/SHA256SUMS.txt"
+            echo ""
+            echo "Use the first link in the app update screen and on the Zetra website."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
