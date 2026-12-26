@@ -825,7 +825,7 @@ class _AdminOfferContractScreenState extends ConsumerState<AdminOfferContractScr
                 border: false,
                 child: Column(children: [
                   InfoRow('Level', str(lv['name'], '—')),
-                  InfoRow('Monthly pay', amountKobo == null ? '—' : formatNaira(amountKobo), bold: true),
+                  InfoRow('Monthly pay', amountKobo == null ? '—' : formatKobo(amountKobo), bold: true),
                   InfoRow('Runs', '${fmtDate(_start.toIso8601String())} to ${fmtDate(end.toIso8601String())}'),
                   const SizedBox(height: 6),
                   const Text('Terms are locked once offered. A level change takes effect when the creator accepts and the contract starts.',

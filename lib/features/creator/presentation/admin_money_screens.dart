@@ -725,14 +725,14 @@ class _PoolCard extends ConsumerWidget {
           Text(isPayroll ? 'Payroll pool' : 'Bonus pool', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
         ]),
         const SizedBox(height: 14),
-        Text(formatNaira(available), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: color)),
+        Text(formatKobo(available), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: color)),
         const Text('available to commit', style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
         const SizedBox(height: 12),
         ProgressBar(value: funded <= 0 ? 0 : (committed / funded).toDouble(), color: color),
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: _Num('Funded', formatNaira(funded))),
-          Expanded(child: _Num('Committed', formatNaira(committed))),
+          Expanded(child: _Num('Funded', formatKobo(funded))),
+          Expanded(child: _Num('Committed', formatKobo(committed))),
         ]),
         const SizedBox(height: 14),
         Row(children: [

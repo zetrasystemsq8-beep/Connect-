@@ -48,7 +48,7 @@ List<Map<String, dynamic>> asList(dynamic v) =>
     v is List ? v.map((e) => asMap(e)).toList() : <Map<String, dynamic>>[];
 num numOf(dynamic v) => v is num ? v : (num.tryParse('${v ?? ''}') ?? 0);
 String str(dynamic v, [String d = '']) => v == null ? d : v.toString();
-String kobo(dynamic v) => formatNaira(numOf(v));
+String kobo(dynamic v) => formatKobo(numOf(v));
 
 const _months = [
   'January', 'February', 'March', 'April', 'May', 'June',

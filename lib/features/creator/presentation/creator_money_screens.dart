@@ -55,7 +55,7 @@ class CreatorEarningsTab extends ConsumerWidget {
                       builder: (v) => FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(formatNaira(v),
+                        child: Text(formatKobo(v),
                             style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w800)),
                       ),
                     ),
@@ -63,8 +63,8 @@ class CreatorEarningsTab extends ConsumerWidget {
                     ProgressBar(value: due <= 0 ? 0 : paid / due, color: Colors.white, track: white(0.25), height: 9),
                     const SizedBox(height: 10),
                     Row(children: [
-                      Expanded(child: _GoldStat('Paid', formatNaira(paid))),
-                      Expanded(child: _GoldStat('Approved so far', formatNaira(due))),
+                      Expanded(child: _GoldStat('Paid', formatKobo(paid))),
+                      Expanded(child: _GoldStat('Approved so far', formatKobo(due))),
                       if (monthly != null) Expanded(child: _GoldStat('Monthly rate', kobo(monthly))),
                     ]),
                   ]),
@@ -146,13 +146,13 @@ class _LineCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Amount due', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-              Text(formatNaira(due), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+              Text(formatKobo(due), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             ]),
           ),
           if (out > 0)
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               const Text('Outstanding', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-              Text(formatNaira(out), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: CP.amber)),
+              Text(formatKobo(out), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: CP.amber)),
             ]),
         ]),
         const SizedBox(height: 10),

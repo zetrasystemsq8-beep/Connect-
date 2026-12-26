@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../data/creator_providers.dart';
+import '../data/creator_repository.dart';
 import 'creator_ui.dart';
 
 class AdminAnalyticsScreen extends ConsumerWidget {
@@ -54,7 +55,7 @@ class AdminAnalyticsScreen extends ConsumerWidget {
                         builder: (v) => FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(formatNaira(v), style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w800)),
+                          child: Text(formatKobo(v), style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w800)),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -77,7 +78,7 @@ class AdminAnalyticsScreen extends ConsumerWidget {
                         const Icon(Icons.lightbulb_rounded, color: AppColors.primary),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text('Average cost per approved deliverable: ${formatNaira(spend / approved)}',
+                          child: Text('Average cost per approved deliverable: ${formatKobo(spend / approved)}',
                               style: const TextStyle(fontWeight: FontWeight.w800)),
                         ),
                       ]),

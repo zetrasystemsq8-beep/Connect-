@@ -21,8 +21,8 @@ String creatorErrorMessage(Object error) {
   return 'Something went wrong. Please try again.';
 }
 
-/// Formats kobo as naira, e.g. 1250000 -> ₦12,500.00
-String formatNaira(num kobo) {
+/// Formats kobo as naira, e.g. 1250000 -> ₦12,500.00 (kobo in, unlike the app's formatNaira which takes naira)
+String formatKobo(num kobo) {
   final negative = kobo < 0;
   final abs = kobo.abs();
   final whole = (abs ~/ 100).toString();
@@ -685,4 +685,7 @@ class CreatorRepository {
 
   Future<void> reversePayment(String paymentId, String reason) =>
       _call('connect_admin_creator_reverse_payment', {'p_payment_id': paymentId, 'p_reason': reason});
+
+  Future<void> removeAssignee(String assigneeId, String reason) =>
+      _call('connect_admin_creator_remove_assignee', {'p_assignee_id': assigneeId, 'p_reason': reason});
 }
