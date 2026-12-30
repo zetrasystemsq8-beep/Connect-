@@ -19,6 +19,7 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/user_avatar.dart';
+import '../community/presentation/report_sheet.dart';
 import 'matching_core.dart';
 
 const TextStyle _title = TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary);
@@ -1191,9 +1192,18 @@ class _SmMatchesTabState extends ConsumerState<SmMatchesTab> {
                           PopupMenuButton<String>(
                             tooltip: 'More',
                             icon: const Icon(Icons.more_vert_rounded, color: AppColors.textSecondary),
-                            onSelected: (v) => v == 'disconnect' ? _disconnect(m) : _block(m),
+                            onSelected: (v) {
+                              if (v == 'disconnect') {
+                                _disconnect(m);
+                              } else if (v == 'report') {
+                                showReportSheet(context, ref, type: 'user', targetId: m.other.userId);
+                              } else {
+                                _block(m);
+                              }
+                            },
                             itemBuilder: (_) => const [
                               PopupMenuItem(value: 'disconnect', child: Text('Disconnect')),
+                              PopupMenuItem(value: 'report', child: Text('Report')),
                               PopupMenuItem(value: 'block', child: Text('Block')),
                             ],
                           ),
@@ -1411,6 +1421,11 @@ class _SmPreviewScreenState extends ConsumerState<SmPreviewScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 8),
           ListTile(
+            leading: const Icon(Icons.flag_outlined, color: AppColors.textPrimary),
+            title: Text('Report ${c.name}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            onTap: () => Navigator.pop(ctx, 'report'),
+          ),
+          ListTile(
             leading: const Icon(Icons.block_rounded, color: AppColors.error),
             title: Text('Block ${c.name}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.error)),
             onTap: () => Navigator.pop(ctx, 'block'),
@@ -1419,6 +1434,10 @@ class _SmPreviewScreenState extends ConsumerState<SmPreviewScreen> {
         ]),
       ),
     );
+    if (pick == 'report' && mounted) {
+      await showReportSheet(context, ref, type: 'user', targetId: c.userId);
+      return;
+    }
     if (pick != 'block' || !mounted) return;
     final ok = await smConfirm(context,
         title: 'Block ${c.name}?',

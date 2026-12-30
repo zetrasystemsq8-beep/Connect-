@@ -46,8 +46,9 @@ If Explore uses `FeatureTile` + `TileGrid` instead, keep that style and just wir
 
 ## Not included yet
 
-* **Report.** Block is done. Reporting needs the signature of your existing report sheet (`lib/features/community/presentation/report_sheet.dart`); it will be wired in a small follow-up patch.
 * Unit and widget tests.
+
+Reporting reuses your existing `showReportSheet(context, ref, type: 'user', targetId: ...)` from the profile preview menu and the matches menu. Reports go into the normal moderation queue.
 
 ## Test checklist (two accounts, A and B, both verified or with the test switch on)
 

@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/design_kit.dart';
 import '../../core/widgets/section_header.dart';
 import '../businesses/businesses_entry.dart';
+import '../secret_matching/matching_entry.dart';
 
 class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
@@ -55,6 +56,7 @@ class ExploreScreen extends StatelessWidget {
                 FeatureTile(icon: Icons.emoji_events_rounded, title: 'Hall of Fame', subtitle: 'Past Campus Star winners', accent: Accent.amber, onTap: () => go('/explore/hall')),
                 FeatureTile(icon: Icons.how_to_vote_rounded, title: 'Elections', subtitle: 'Vote, apply and see results', accent: Accent.indigo, onTap: () => go('/explore/elections')),
                 FeatureTile(icon: Icons.account_balance_rounded, title: 'Governance', subtitle: 'Your elected representatives', accent: Accent.teal, onTap: () => go('/explore/governance')),
+                FeatureTile(icon: Icons.auto_awesome_rounded, title: 'Secret Matching', subtitle: 'Private sparks, mutual matches', accent: Accent.orange, onTap: () => openSecretMatching(context)),
               ]),
             ]),
           ),
