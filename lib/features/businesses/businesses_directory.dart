@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'businesses_polish.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -565,7 +566,7 @@ class _ProfileBody extends StatelessWidget {
                           style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: BizTheme.ink, height: 1.18),
                         ),
                       ),
-                      if (s.verified) ...[const SizedBox(width: 8), const Padding(padding: EdgeInsets.only(top: 3), child: VerifiedMark(size: 26))],
+                      if (s.verified) ...[const SizedBox(width: 8), const Padding(padding: EdgeInsets.only(top: 3), child: VerifiedPop(size: 26))],
                     ]),
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, runSpacing: 8, children: [
@@ -792,7 +793,7 @@ class _HeroGalleryState extends State<_HeroGallery> {
           PageView.builder(
             itemCount: p.length,
             onPageChanged: (i) => setState(() => _i = i),
-            itemBuilder: (_, i) => BizImage(path: p[i], cacheWidth: 1100),
+            itemBuilder: (_, i) => GestureDetector(onTap: () => bizPush<void>(context, BizPhotoViewer(photos: p, initialIndex: i)), child: BizImage(path: p[i], cacheWidth: 1100)),
           ),
         const IgnorePointer(
           child: DecoratedBox(

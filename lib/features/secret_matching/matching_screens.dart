@@ -254,6 +254,26 @@ class _SmOptInScreenState extends ConsumerState<SmOptInScreen> {
   late final Future<List<SmTag>> _tags = ref.read(smRepoProvider).loadTags();
   bool _agree = false, _busy = false;
 
+  late final Future<SmCard> _me = _loadMe();
+
+  Future<SmCard> _loadMe() async {
+    final repo = ref.read(smRepoProvider);
+    final id = repo.myId;
+    if (id == null) throw StateError('not signed in');
+    return repo.preview(id);
+  }
+
+  void _onText() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(_onText);
+    _head.addListener(_onText);
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -349,6 +369,9 @@ class _SmOptInScreenState extends ConsumerState<SmOptInScreen> {
             },
           ),
           const SizedBox(height: 20),
+          const SectionHeader(title: 'How others see you', icon: Icons.visibility_outlined),
+          SmLivePreview(me: _me, name: _name.text, headline: _head.text, interests: _picked),
+          const SizedBox(height: 20),
           const SectionHeader(title: 'The rules', icon: Icons.gavel_rounded),
           AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -403,6 +426,26 @@ class _SmSettingsScreenState extends ConsumerState<SmSettingsScreen> {
   late int? _max = widget.state.settings.levelMax;
   bool _busy = false;
   static const _levels = [100, 200, 300, 400, 500, 600];
+
+  late final Future<SmCard> _me = _loadMe();
+
+  Future<SmCard> _loadMe() async {
+    final repo = ref.read(smRepoProvider);
+    final id = repo.myId;
+    if (id == null) throw StateError('not signed in');
+    return repo.preview(id);
+  }
+
+  void _onText() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(_onText);
+    _head.addListener(_onText);
+  }
 
   @override
   void dispose() {
@@ -529,6 +572,9 @@ class _SmSettingsScreenState extends ConsumerState<SmSettingsScreen> {
             },
           ),
           const SizedBox(height: 20),
+          const SectionHeader(title: 'How others see you', icon: Icons.visibility_outlined),
+          SmLivePreview(me: _me, name: _name.text, headline: _head.text, interests: _picked),
+          const SizedBox(height: 20),
           const SectionHeader(title: 'Matching preferences', icon: Icons.tune_rounded),
           AppCard(
             child: Column(children: [
@@ -583,6 +629,41 @@ class _SmSettingsScreenState extends ConsumerState<SmSettingsScreen> {
 
 // ═════════════════════════ MAIN (TABS) ═════════════════════════
 
+/// Fades and slides a tab in once each time it becomes active (skipped when animations are off).
+class _TabFade extends StatefulWidget {
+  const _TabFade({required this.active, required this.child});
+  final bool active;
+  final Widget child;
+  @override
+  State<_TabFade> createState() => _TabFadeState();
+}
+
+class _TabFadeState extends State<_TabFade> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 240), value: 1);
+  late final Animation<double> _a = CurvedAnimation(parent: _c, curve: Curves.easeOut);
+
+  @override
+  void didUpdateWidget(covariant _TabFade oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active && !MediaQuery.of(context).disableAnimations) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+        opacity: _a,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0.03, 0), end: Offset.zero).animate(_a),
+          child: widget.child,
+        ),
+      );
+}
+
 class SmMainView extends ConsumerStatefulWidget {
   const SmMainView({super.key, required this.state});
   final SmState state;
@@ -621,9 +702,24 @@ class _SmMainViewState extends ConsumerState<SmMainView> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
         child: Row(children: [
-          Icon(Icons.auto_awesome_rounded, size: 15, color: kSmAccent.end),
-          const SizedBox(width: 6),
-          Text('${_st.sparksLeft} of ${_st.dailyLimit} sparks left today', style: _small),
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                begin: 0,
+                end: _st.dailyLimit == 0 ? 0.0 : (_st.sparksLeft / _st.dailyLimit).clamp(0.0, 1.0).toDouble(),
+              ),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (context, v, _) => Stack(alignment: Alignment.center, children: [
+                CircularProgressIndicator(value: v, strokeWidth: 4, backgroundColor: AppColors.surfaceAlt, color: kSmAccent.end),
+                Text('${_st.sparksLeft}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+              ]),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text('sparks left today (of ${_st.dailyLimit})', style: _small),
         ]),
       ),
       if (_st.paused || _st.restricted)
@@ -640,9 +736,9 @@ class _SmMainViewState extends ConsumerState<SmMainView> {
         ),
       Expanded(
         child: IndexedStack(index: _tab, children: [
-          SmDiscoverTab(onActivity: _refresh),
-          SmSparksTab(key: ValueKey('sparks$_sparksV'), onActivity: _refresh),
-          SmMatchesTab(key: ValueKey('matches$_matchesV'), onActivity: _refresh),
+          _TabFade(active: _tab == 0, child: SmDiscoverTab(onActivity: _refresh)),
+          _TabFade(active: _tab == 1, child: SmSparksTab(key: ValueKey('sparks$_sparksV'), onActivity: _refresh)),
+          _TabFade(active: _tab == 2, child: SmMatchesTab(key: ValueKey('matches$_matchesV'), onActivity: _refresh)),
         ]),
       ),
     ]);
@@ -651,8 +747,8 @@ class _SmMainViewState extends ConsumerState<SmMainView> {
 
 // ═════════════════════════ SHARED: PROFILE CARD ═════════════════════════
 
-class SmProfileCardView extends StatelessWidget {
-  const SmProfileCardView({super.key, required this.card, this.onTap, this.footer});
+class _SmProfileCardBase extends StatelessWidget {
+  const _SmProfileCardBase({required this.card, this.onTap, this.footer});
   final SmCard card;
   final VoidCallback? onTap;
   final Widget? footer;
@@ -703,6 +799,106 @@ class SmProfileCardView extends StatelessWidget {
   }
 }
 
+/// Shows the card exactly as others will see it, updating while you type.
+class SmLivePreview extends StatelessWidget {
+  const SmLivePreview({super.key, required this.me, required this.name, required this.headline, required this.interests});
+  final Future<SmCard> me;
+  final String name, headline;
+  final Iterable<String> interests;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<SmCard>(
+        future: me,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) return const Skeleton(width: double.infinity, height: 150, radius: 20);
+          final base = snap.data;
+          return SmProfileCardView(
+            card: SmCard(
+              userId: base?.userId ?? 'preview',
+              name: name.trim().isEmpty ? (base?.name ?? 'You') : name.trim(),
+              avatar: base?.avatar,
+              faculty: base?.faculty,
+              department: base?.department,
+              level: base?.level,
+              headline: headline.trim().isEmpty ? null : headline.trim(),
+              interests: interests.toList(),
+            ),
+          );
+        },
+      );
+}
+
+/// The profile card. With [sparkle] it plays a one-shot spark burst over the card.
+class SmProfileCardView extends StatelessWidget {
+  const SmProfileCardView({super.key, required this.card, this.onTap, this.footer, this.sparkle = false});
+  final SmCard card;
+  final VoidCallback? onTap;
+  final Widget? footer;
+  final bool sparkle;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = _SmProfileCardBase(card: card, onTap: onTap, footer: footer);
+    if (!sparkle) return base;
+    return Stack(children: [base, const Positioned.fill(child: IgnorePointer(child: SmSparkBurst()))]);
+  }
+}
+
+/// One-shot sparkle (no looping): a badge pops in while small stars fly outwards and fade.
+class SmSparkBurst extends StatelessWidget {
+  const SmSparkBurst({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) return const SizedBox.shrink();
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.easeOut,
+      builder: (context, v, _) {
+        final pop = Curves.easeOutBack.transform(math.min(v * 2, 1.0));
+        final out = v < 0.8 ? 1.0 : (1 - (v - 0.8) / 0.2);
+        return Stack(alignment: Alignment.center, children: [
+          Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _SparklePainter(v)))),
+          Opacity(
+            opacity: out.clamp(0.0, 1.0).toDouble(),
+            child: Transform.scale(
+              scale: pop,
+              child: Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(gradient: kSmAccent.gradient, shape: BoxShape.circle, boxShadow: AppShadows.lifted),
+                child: const Icon(Icons.auto_awesome_rounded, color: AppColors.white, size: 32),
+              ),
+            ),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+class _SparklePainter extends CustomPainter {
+  _SparklePainter(this.v);
+  final double v;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (v <= 0 || v >= 1) return;
+    final c = Offset(size.width / 2, size.height / 2);
+    for (var i = 0; i < 16; i++) {
+      final a = (i / 16) * 2 * math.pi + (i.isEven ? 0.1 : 0);
+      final d = 36 + (80 + (i % 3) * 26) * v;
+      final p = c + Offset(math.cos(a) * d, math.sin(a) * d);
+      final paint = Paint()..color = (i % 3 == 0 ? AppColors.accent : kSmAccent.end).withOpacity((1 - v).clamp(0.0, 1.0).toDouble());
+      canvas.drawCircle(p, (1 - v) * 4.5 + 1.2, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklePainter old) => old.v != v;
+}
+
 /// Handles every possible outcome of "Send a spark". Returns true when the person should leave the list.
 Future<bool> smHandleSparkResult(BuildContext context, WidgetRef ref, SmSendResult r, SmCard card) async {
   switch (r.status) {
@@ -749,7 +945,7 @@ class _SmDiscoverTabState extends ConsumerState<SmDiscoverTab> {
   static const _page = 12;
   final _scroll = ScrollController();
   final List<SmCard> _items = [];
-  final Set<String> _busy = {}, _leaving = {};
+  final Set<String> _busy = {}, _leaving = {}, _sparkled = {};
   bool _loading = true, _loadingMore = false, _end = false;
   String? _error;
   int _offset = 0;
@@ -826,7 +1022,14 @@ class _SmDiscoverTabState extends ConsumerState<SmDiscoverTab> {
       if (!mounted) return;
       final remove = await smHandleSparkResult(context, ref, r, c);
       widget.onActivity();
-      if (remove && mounted) await _dismiss(c);
+      if (remove && mounted) {
+        if (r.status == 'sent') {
+          HapticFeedback.mediumImpact();
+          setState(() => _sparkled.add(c.userId));
+          await Future<void>.delayed(const Duration(milliseconds: 700));
+        }
+        if (mounted) await _dismiss(c);
+      }
     } catch (e) {
       if (mounted) smSnack(context, smError(e), error: true);
     } finally {
@@ -851,7 +1054,7 @@ class _SmDiscoverTabState extends ConsumerState<SmDiscoverTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const ListSkeleton(count: 3);
+    if (_loading) return const _DiscoverSkeleton();
     if (_error != null && _items.isEmpty) return ErrorState(message: _error!, onRetry: () => _load(reset: true));
     if (_items.isEmpty) {
       return EmptyState(
@@ -891,6 +1094,7 @@ class _SmDiscoverTabState extends ConsumerState<SmDiscoverTab> {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: SmProfileCardView(
                       card: c,
+                      sparkle: _sparkled.contains(c.userId),
                       onTap: () => _open(c),
                       footer: Row(children: [
                         Expanded(child: SecondaryButton(label: 'Not now', onPressed: busy ? null : () => _pass(c))),
@@ -912,6 +1116,53 @@ class _SmDiscoverTabState extends ConsumerState<SmDiscoverTab> {
       ),
     );
   }
+}
+
+/// Skeleton shaped like a discovery card.
+class _DiscoverSkeleton extends StatelessWidget {
+  const _DiscoverSkeleton();
+
+  Widget _card() => Container(
+        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: 14),
+        decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(AppRadius.card), boxShadow: AppShadows.soft),
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Skeleton(width: 68, height: 68, radius: 34),
+            SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Skeleton(width: 150, height: 18),
+                SizedBox(height: 8),
+                Skeleton(width: 200, height: 12),
+              ]),
+            ),
+          ]),
+          SizedBox(height: 16),
+          Skeleton(width: double.infinity, height: 13),
+          SizedBox(height: 14),
+          Row(children: [
+            Skeleton(width: 70, height: 28, radius: 14),
+            SizedBox(width: 8),
+            Skeleton(width: 90, height: 28, radius: 14),
+            SizedBox(width: 8),
+            Skeleton(width: 60, height: 28, radius: 14),
+          ]),
+          SizedBox(height: 18),
+          Row(children: [
+            Expanded(child: Skeleton(height: 48, radius: 16)),
+            SizedBox(width: 10),
+            Expanded(flex: 2, child: Skeleton(height: 48, radius: 16)),
+          ]),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(children: [_card(), _card()]),
+      );
 }
 
 // ═════════════════════════ SPARKS (SENT + RECEIVED) ═════════════════════════
@@ -975,13 +1226,18 @@ class SmSparksTab extends ConsumerWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(
-                        d.received == 0
-                            ? 'No new interest yet'
-                            : d.received == 1
-                                ? 'Someone is interested in you'
-                                : '${d.received} people are interested in you',
-                        style: _title,
+                      TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: d.received >= 2 ? 1.0 : d.received.toDouble(), end: d.received.toDouble()),
+                        duration: const Duration(milliseconds: 800),
+                        curve: Curves.easeOut,
+                        builder: (context, v, _) => Text(
+                          d.received == 0
+                              ? 'No new interest yet'
+                              : d.received == 1
+                                  ? 'Someone is interested in you'
+                                  : '${v.round()} people are interested in you',
+                          style: _title,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       const Text('Names stay hidden. Updated once a day.', style: _small),
@@ -1493,47 +1749,81 @@ class _SmPreviewScreenState extends ConsumerState<SmPreviewScreen> {
           onPressed: _busy ? null : _spark,
         );
       }
-      body = ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
-        AppCard(
-          padding: const EdgeInsets.all(20),
-          child: Column(children: [
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(gradient: kSmAccent.gradient, shape: BoxShape.circle),
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
-                child: UserAvatar(name: c.name, path: c.avatar, radius: 56),
-              ),
+      body = Column(children: [
+        Expanded(
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(children: [
+                SizedBox(
+                  height: 196,
+                  child: Stack(children: [
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: 124,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
+                        child: Container(decoration: BoxDecoration(gradient: kSmAccent.gradient)),
+                      ),
+                    ),
+                    Positioned(
+                      top: 66,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(begin: 0.85, end: 1),
+                          duration: const Duration(milliseconds: 420),
+                          curve: Curves.easeOutBack,
+                          builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle, boxShadow: AppShadows.lifted),
+                            child: UserAvatar(name: c.name, path: c.avatar, radius: 56),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 22),
+                  child: Column(children: [
+                    Text(c.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                    if (c.subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(c.subtitle, textAlign: TextAlign.center, style: _small),
+                    ],
+                    if ((c.headline ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text('"${c.headline!.trim()}"', textAlign: TextAlign.center, style: _body),
+                    ],
+                    if (c.interests.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [for (final i in c.interests) SmChip(smTagLabel(i))],
+                      ),
+                    ],
+                  ]),
+                ),
+              ]),
             ),
             const SizedBox(height: 14),
-            Text(c.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-            if (c.subtitle.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(c.subtitle, textAlign: TextAlign.center, style: _small),
-            ],
-            if ((c.headline ?? '').trim().isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Text('"${c.headline!.trim()}"', textAlign: TextAlign.center, style: _body),
-            ],
-            if (c.interests.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                runSpacing: 6,
-                children: [for (final i in c.interests) SmChip(smTagLabel(i))],
-              ),
-            ],
+            const Text(
+              'Sparks are private. Nobody is told unless it is mutual.',
+              textAlign: TextAlign.center,
+              style: _small,
+            ),
           ]),
         ),
-        const SizedBox(height: 18),
-        action,
-        const SizedBox(height: 14),
-        const Text(
-          'Sparks are private. Nobody is told unless it is mutual.',
-          textAlign: TextAlign.center,
-          style: _small,
+        Container(
+          decoration: const BoxDecoration(color: AppColors.white, boxShadow: AppShadows.lifted),
+          child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: action)),
         ),
       ]);
     }
@@ -1607,9 +1897,16 @@ class _SmCelebrationScreenState extends ConsumerState<SmCelebrationScreen> with 
     super.dispose();
   }
 
-  Widget _avatar(SmCard? c, String fallback) => Container(
+  Widget _avatar(SmCard? c, String fallback, double glow) => Container(
         padding: const EdgeInsets.all(3),
-        decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle, boxShadow: AppShadows.lifted),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          shape: BoxShape.circle,
+          boxShadow: [
+            ...AppShadows.lifted,
+            BoxShadow(color: AppColors.white.withOpacity(0.55 * glow), blurRadius: 34 * glow, spreadRadius: 5 * glow),
+          ],
+        ),
         child: UserAvatar(name: c?.name ?? fallback, path: c?.avatar, radius: 46),
       );
 
@@ -1631,6 +1928,8 @@ class _SmCelebrationScreenState extends ConsumerState<SmCelebrationScreen> with 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
+    final mine = (widget.me?.interests ?? const <String>[]).toSet();
+    final shared = widget.other.interests.where(mine.contains).take(4).toList();
     return Scaffold(
       backgroundColor: AppColors.primaryDark,
       body: AnimatedBuilder(
@@ -1644,6 +1943,7 @@ class _SmCelebrationScreenState extends ConsumerState<SmCelebrationScreen> with 
           final title = _seg(t, 0.48, 0.78, Curves.easeOutBack);
           final sub = _seg(t, 0.62, 0.90, Curves.easeOut);
           final btns = _seg(t, 0.78, 1.0, Curves.easeOut);
+          final glow = _seg(t, 0.50, 0.85, Curves.easeOut);
           return Container(
             decoration: BoxDecoration(gradient: kSmAccent.gradient),
             child: Stack(children: [
@@ -1686,8 +1986,8 @@ class _SmCelebrationScreenState extends ConsumerState<SmCelebrationScreen> with 
                             decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.white, width: 3)),
                           ),
                         ),
-                      Transform.translate(offset: Offset(-(1 - slide) * width * 0.5 - 54, 0), child: _avatar(widget.me, 'You')),
-                      Transform.translate(offset: Offset((1 - slide) * width * 0.5 + 54, 0), child: _avatar(widget.other, 'Match')),
+                      Transform.translate(offset: Offset(-(1 - slide) * width * 0.5 - 54, 0), child: _avatar(widget.me, 'You', glow)),
+                      Transform.translate(offset: Offset((1 - slide) * width * 0.5 + 54, 0), child: _avatar(widget.other, 'Match', glow)),
                       Transform.scale(
                         scale: title.clamp(0.0, 1.0).toDouble(),
                         child: Container(
@@ -1722,6 +2022,25 @@ class _SmCelebrationScreenState extends ConsumerState<SmCelebrationScreen> with 
                       ),
                     ),
                   ),
+                  if (shared.isNotEmpty)
+                    Opacity(
+                      opacity: sub,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(32, 18, 32, 0),
+                        child: Column(children: [
+                          const Text('You both like', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.white)),
+                          const SizedBox(height: 8),
+                          Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+                            for (final tag in shared)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(color: AppColors.onDarkSoft, borderRadius: BorderRadius.circular(AppRadius.pill)),
+                                child: Text(smTagLabel(tag), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.white)),
+                              ),
+                          ]),
+                        ]),
+                      ),
+                    ),
                   const Spacer(flex: 3),
                   IgnorePointer(
                     ignoring: btns < 0.6,
@@ -1761,29 +2080,42 @@ class _SmCelebrationScreenState extends ConsumerState<SmCelebrationScreen> with 
 class _BurstPainter extends CustomPainter {
   _BurstPainter({required this.progress});
   final double progress;
-  static const int _n = 40;
+  static const int _n = 54;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (progress <= 0 || progress >= 1) return;
     final center = Offset(size.width / 2, size.height / 2);
     final colors = <Color>[AppColors.accent, AppColors.white, kSmAccent.soft, AppColors.primaryLight];
-    final fade = (1 - progress).clamp(0.0, 1.0).toDouble();
     for (var i = 0; i < _n; i++) {
+      final delay = (i % 5) * 0.05;
+      final pp = ((progress - delay) / (1 - delay)).clamp(0.0, 1.0).toDouble();
+      if (pp <= 0) continue;
       final a = (i / _n) * 2 * math.pi + (i % 3) * 0.21;
-      final speed = 90.0 + ((i * 37) % 140);
-      final dist = speed * progress * 2.4;
-      final drift = 46 * progress * progress;
+      final speed = 80.0 + ((i * 37) % 150);
+      final dist = speed * pp * 2.5;
+      final drift = 52 * pp * pp;
       final p = center + Offset(math.cos(a) * dist, math.sin(a) * dist + drift);
-      final paint = Paint()..color = colors[i % colors.length].withOpacity(fade);
+      final paint = Paint()..color = colors[i % colors.length].withOpacity((1 - pp).clamp(0.0, 1.0).toDouble());
       final r = 2.5 + (i % 4);
-      if (i.isEven) {
-        canvas.drawCircle(p, r, paint);
-      } else {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromCenter(center: p, width: r * 2.2, height: r * 1.2), const Radius.circular(2)),
-          paint,
-        );
+      switch (i % 3) {
+        case 0:
+          canvas.drawCircle(p, r, paint);
+          break;
+        case 1:
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(Rect.fromCenter(center: p, width: r * 2.2, height: r * 1.2), const Radius.circular(2)),
+            paint,
+          );
+          break;
+        default:
+          final path = Path()
+            ..moveTo(p.dx, p.dy - r * 1.6)
+            ..lineTo(p.dx + r * 1.1, p.dy)
+            ..lineTo(p.dx, p.dy + r * 1.6)
+            ..lineTo(p.dx - r * 1.1, p.dy)
+            ..close();
+          canvas.drawPath(path, paint);
       }
     }
   }
